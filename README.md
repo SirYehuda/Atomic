@@ -7,17 +7,18 @@
 
 > **WIP** — Atomic is a work in progress. Tools, shortcuts and layouts may change.
 
-![Atomic panel demo: All tools, Macro Recorder, Auto Clicker, Text Typer](docs/assets/demo.gif)
 
 
-Atomic is a tiny, native macOS utility panel (universal binary: **Intel + Apple
-Silicon M1–M4**): a macro recorder plus 40 handy tools in one dark panel. Record your mouse and keyboard once
+Atomic is a tiny, native macOS utility panel (separate **Intel** and **Apple Silicon M1–M4** builds): a macro recorder plus 40 handy tools in one dark panel. Record your mouse and keyboard once
 and replay it at any speed — or open one of the built-in tools from the
 searchable **All tools** page. No account, no telemetry, no network access.
 
 ## Install
 
-Requires **macOS 10.15 Catalina or later** on Intel Macs, or **macOS 11 Big Sur or later** on Apple Silicon (M1/M2/M3/M4). One universal download runs natively on both Intel and Apple Silicon.
+Pick the download for your Mac:
+
+- **Intel Macs** (macOS 10.15 Catalina or later): **`Atomic-intel.dmg`**
+- **Apple Silicon** (M1/M2/M3/M4, macOS 11 Big Sur or later): **`Atomic-silicon.dmg`**
 
 **With Homebrew:**
 
@@ -27,8 +28,7 @@ brew trust siryehuda/atomic
 brew install --cask atomic
 ```
 
-**From the DMG:** open `Atomic.dmg`, drag **Atomic** into **Applications**, and
-launch it.
+**From the DMG:** open `Atomic-intel.dmg` or `Atomic-silicon.dmg`, drag **Atomic** into **Applications**, and launch it.
 
 **From source:**
 
