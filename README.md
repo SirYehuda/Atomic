@@ -7,6 +7,9 @@
 
 > **WIP** — Atomic is a work in progress. Tools, shortcuts and layouts may change.
 
+![Atomic panel demo: All tools, Macro Recorder, Auto Clicker, Text Typer](docs/assets/demo.gif)
+
+
 Atomic is a tiny, native macOS utility panel (universal binary: **Intel + Apple
 Silicon M1–M4**): a macro recorder plus 40 handy tools in one dark panel. Record your mouse and keyboard once
 and replay it at any speed — or open one of the built-in tools from the
@@ -144,3 +147,5 @@ icns/             app icon (.icns, png, make-icon.swift)
 Info.plist        bundle metadata and the .atomic document type
 build.sh          compile, sign, install
 ```
+
+**Website:** <https://siryehuda.github.io/Atomic/>  ·  **Source:** <https://github.com/SirYehuda/Atomic>
