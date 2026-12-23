@@ -7,14 +7,14 @@
 
 > **WIP** — Atomic is a work in progress. Tools, shortcuts and layouts may change.
 
-Atomic is a tiny, native macOS utility panel: a macro recorder plus 40 handy
-tools in one dark panel. Record your mouse and keyboard once
+Atomic is a tiny, native macOS utility panel (universal binary: **Intel + Apple
+Silicon M1–M4**): a macro recorder plus 40 handy tools in one dark panel. Record your mouse and keyboard once
 and replay it at any speed — or open one of the built-in tools from the
 searchable **All tools** page. No account, no telemetry, no network access.
 
 ## Install
 
-Requires **macOS 10.15 Catalina or later** on Intel Macs, or **macOS 11 Big Sur or later** on Apple Silicon (M1/M2/M3/M4). The app is a universal binary.
+Requires **macOS 10.15 Catalina or later** on Intel Macs, or **macOS 11 Big Sur or later** on Apple Silicon (M1/M2/M3/M4). One universal download runs natively on both Intel and Apple Silicon.
 
 **With Homebrew:**
 
