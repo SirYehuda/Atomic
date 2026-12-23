@@ -1,6 +1,5 @@
 <p align="center"><img src="Atomic-source/icns/icon.png" width="128" alt="Atomic app icon: a violet tile with a white atom"></p>
 
-
 <h1 align="center">Atomic</h1>
 
 <p align="center"><strong>Small atom. Big bang.</strong><br>
@@ -16,6 +15,14 @@ searchable **All tools** page. No account, no telemetry, no network access.
 ## Install
 
 Requires macOS 14 or later.
+
+**With Homebrew:**
+
+```sh
+brew tap SirYehuda/atomic
+brew trust siryehuda/atomic
+brew install --cask atomic
+```
 
 **From the DMG:** open `Atomic.dmg`, drag **Atomic** into **Applications**, and
 launch it.
