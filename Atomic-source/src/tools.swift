@@ -60,8 +60,7 @@ final class ToolKit: NSObject {
   }
   func iconView(_ name: String, _ size: CGFloat = 19) -> NSImageView {
     let v = NSImageView()
-    let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-      .withSymbolConfiguration(.init(pointSize: size, weight: .medium))
+    let img = sfImage(name, size, .medium)
     img?.isTemplate = true
     v.image = img
     v.contentTintColor = ACCENT
@@ -89,10 +88,9 @@ final class ToolKit: NSObject {
   func btn(_ title: String, _ symbol: String? = nil, _ action: Selector) -> NSButton {
     let b = NSButton(title: title, target: self, action: action)
     b.bezelStyle = .rounded
-    b.controlSize = .large
+    setLarge(b)
     if let symbol {
-      b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-      b.symbolConfiguration = .init(pointSize: 11, weight: .medium)
+      b.image = sfImage(symbol, 11, .medium)
       b.imagePosition = .imageLeading
     }
     b.font = .systemFont(ofSize: 12.5)
@@ -101,10 +99,9 @@ final class ToolKit: NSObject {
   func btn(_ title: String, _ symbol: String? = nil, action: @escaping () -> Void) -> NSButton {
     let b = NSButton(title: title, target: self, action: #selector(runStoredAction(_:)))
     b.bezelStyle = .rounded
-    b.controlSize = .large
+    setLarge(b)
     if let symbol {
-      b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-      b.symbolConfiguration = .init(pointSize: 11, weight: .medium)
+      b.image = sfImage(symbol, 11, .medium)
       b.imagePosition = .imageLeading
     }
     b.font = .systemFont(ofSize: 12.5)
@@ -117,7 +114,7 @@ final class ToolKit: NSObject {
   func primaryBtn(_ title: String, _ symbol: String? = nil, action: @escaping () -> Void) -> NSButton {
     let b = NSButton(title: title, target: self, action: #selector(runStoredAction(_:)))
     b.bezelStyle = .rounded
-    b.controlSize = .large
+    setLarge(b)
     b.keyEquivalent = "\r"
     b.font = .systemFont(ofSize: 14, weight: .semibold)
     b.translatesAutoresizingMaskIntoConstraints = false

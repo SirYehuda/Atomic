@@ -47,6 +47,36 @@ func mono(_ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
   .monospacedDigitSystemFont(ofSize: size, weight: weight)
 }
 
+/// SF Symbol image; falls back to a simple glyph on macOS 10.15 (no SF Symbols).
+func sfImage(_ name: String, _ size: CGFloat, _ weight: NSFont.Weight = .regular) -> NSImage? {
+  if #available(macOS 11.0, *) {
+    let cfg = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
+    return NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(cfg)
+  }
+  return fallbackGlyph(size)
+}
+@_silgen_name("CGEventCreateData")
+private func _cgEventCreateData(_ allocator: CFAllocator?, _ event: CGEvent?) -> Unmanaged<CFData>?
+/// Serialized CGEvent bytes, available back to macOS 10.15.
+func eventData(_ e: CGEvent) -> Data? {
+  if #available(macOS 12.0, *) { return e.data as Data? }
+  return _cgEventCreateData(nil, e)?.takeRetainedValue() as Data?
+}
+
+func setLarge(_ b: NSButton) {
+  if #available(macOS 11.0, *) { b.controlSize = .large } else { b.controlSize = .regular }
+}
+func fallbackGlyph(_ size: CGFloat) -> NSImage {
+  let s = NSSize(width: max(12, size + 4), height: max(12, size + 4))
+  let img = NSImage(size: s)
+  img.lockFocus()
+  NSColor.labelColor.setFill()
+  NSBezierPath(ovalIn: NSRect(x: s.width * 0.3, y: s.height * 0.3, width: s.width * 0.4, height: s.height * 0.4)).fill()
+  img.unlockFocus()
+  img.isTemplate = true
+  return img
+}
+
 func trace(_ s: String) {
   let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
   let line = "\(f.string(from: Date())) \(s)\n"
@@ -204,7 +234,7 @@ final class Recorder {
       if ignore().contains(where: { $0.contains(e.location) }) { return }
     default: break
     }
-    guard let d = e.data as Data? else { return }
+    guard let d = eventData(e) else { return }
     steps.append(Step(t: elapsed, data: d))
   }
 
@@ -851,8 +881,7 @@ final class TabButton: NSButton {
     super.init(frame: .zero)
     isBordered = false
     setButtonType(.momentaryChange)
-    image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)?
-      .withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
+    image = sfImage(symbol, 14, .medium)
     toolTip = tip
     imagePosition = .imageOnly
     wantsLayer = true
@@ -1113,13 +1142,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     return l
   }
   func icon(_ name: String, _ size: CGFloat) -> NSImage? {
-    let cfg = NSImage.SymbolConfiguration(pointSize: size, weight: .regular)
-    return NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(cfg)
+    return sfImage(name, size, .regular)
   }
   func blueIcon(_ name: String, _ size: CGFloat) -> NSImageView {
     let v = NSImageView()
-    let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-      .withSymbolConfiguration(.init(pointSize: size, weight: .medium))
+    let img = sfImage(name, size, .medium)
     img?.isTemplate = true
     v.image = img
     v.contentTintColor = ACCENT
@@ -1142,19 +1169,17 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func smallButton(_ title: String, _ symbol: String, _ action: Selector) -> NSButton {
     let b = NSButton(title: title, target: self, action: action)
     b.bezelStyle = .rounded
-    b.controlSize = .large
-    b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-    b.symbolConfiguration = .init(pointSize: 11, weight: .medium)
+    setLarge(b)
+    b.image = sfImage(symbol, 11, .medium)
     b.imagePosition = .imageLeading
     b.font = .systemFont(ofSize: 12.5)
     return b
   }
   func iconButton(_ symbol: String, _ tip: String, _ action: Selector, tint: NSColor = INK, path: String) -> CardButton {
-    let b = CardButton(image: NSImage(systemSymbolName: symbol, accessibilityDescription: tip)!, target: self, action: action)
+    let b = CardButton(image: sfImage(symbol, 12, .semibold) ?? fallbackGlyph(12), target: self, action: action)
     b.isBordered = false
     b.setButtonType(.momentaryChange)
     b.toolTip = tip
-    b.symbolConfiguration = .init(pointSize: 12, weight: .semibold)
     b.contentTintColor = tint
     b.fill = .clear
     b.hoverFill = HOVER
@@ -1182,9 +1207,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func pillButton(_ title: String, _ symbol: String, primary: Bool = false, action: Selector) -> NSButton {
     let b = NSButton(title: title, target: self, action: action)
     b.bezelStyle = .rounded
-    b.controlSize = .large
-    b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-    b.symbolConfiguration = .init(pointSize: primary ? 13 : 11, weight: .medium)
+    setLarge(b)
+    b.image = sfImage(symbol, primary ? 13 : 11, .medium)
     b.imagePosition = .imageLeading
     b.font = .systemFont(ofSize: primary ? 14 : 12.5, weight: primary ? .semibold : .regular)
     if primary { b.keyEquivalent = "\r" }
@@ -1523,7 +1547,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     clickerStartBtn = NSButton(title: "Start", target: self, action: #selector(toggleClicker))
     clickerStartBtn.bezelStyle = .rounded
-    clickerStartBtn.controlSize = .large
+    setLarge(clickerStartBtn)
     clickerStartBtn.keyEquivalent = "\r"
     clickerStartBtn.font = .systemFont(ofSize: 14, weight: .semibold)
     clickerStartBtn.translatesAutoresizingMaskIntoConstraints = false
@@ -1763,7 +1787,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     typerStartBtn = NSButton(title: "Start", target: self, action: #selector(toggleTyper))
     typerStartBtn.bezelStyle = .rounded
-    typerStartBtn.controlSize = .large
+    setLarge(typerStartBtn)
     typerStartBtn.keyEquivalent = "\r"
     typerStartBtn.font = .systemFont(ofSize: 14, weight: .semibold)
     typerStartBtn.translatesAutoresizingMaskIntoConstraints = false
@@ -1874,7 +1898,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     scrollerStartBtn = NSButton(title: "Start", target: self, action: #selector(toggleScroller))
     scrollerStartBtn.bezelStyle = .rounded
-    scrollerStartBtn.controlSize = .large
+    setLarge(scrollerStartBtn)
     scrollerStartBtn.keyEquivalent = "\r"
     scrollerStartBtn.font = .systemFont(ofSize: 14, weight: .semibold)
     scrollerStartBtn.translatesAutoresizingMaskIntoConstraints = false
@@ -1971,7 +1995,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     awakeBtn = NSButton(title: "Start", target: self, action: #selector(toggleAwake))
     awakeBtn.bezelStyle = .rounded
-    awakeBtn.controlSize = .large
+    setLarge(awakeBtn)
     awakeBtn.keyEquivalent = "\r"
     awakeBtn.font = .systemFont(ofSize: 14, weight: .semibold)
     awakeBtn.translatesAutoresizingMaskIntoConstraints = false
@@ -2061,7 +2085,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     colorBtn = NSButton(title: "Pick Color", target: self, action: #selector(pickColor))
     colorBtn.bezelStyle = .rounded
-    colorBtn.controlSize = .large
+    setLarge(colorBtn)
     colorBtn.keyEquivalent = "\r"
     colorBtn.font = .systemFont(ofSize: 14, weight: .semibold)
     colorBtn.translatesAutoresizingMaskIntoConstraints = false
@@ -2141,7 +2165,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
                               ("Auto Clicker", "cursorarrow.click.2", #selector(showClicker))] {
       let item = NSMenuItem(title: title, action: sel, keyEquivalent: "")
       item.target = self
-      item.image = NSImage(systemSymbolName: sym, accessibilityDescription: nil)
+      item.image = sfImage(sym, 14, .regular)
       m.addItem(item)
     }
     m.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
@@ -2184,7 +2208,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
       badgeImg.bottomAnchor.constraint(equalTo: badgeWrap.bottomAnchor)])
 
     let name = wordmark(20); name.alignment = .center
-    let ver = label("Version 2.0  ·  Work in progress  ·  macOS", 11.5, .regular, MUTED); ver.alignment = .center
+    let shortVer = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0"
+    let ver = label("Version \(shortVer)  ·  Work in progress  ·  macOS", 11.5, .regular, MUTED); ver.alignment = .center
     let desc = label("Record your mouse and keyboard once, then replay at any speed, as many times as you like. Esc, moving the mouse, or clicking stops playback. Save macros as .atomic files. No account, no network.", 12.5, .regular, MUTED)
     desc.maximumNumberOfLines = 6; desc.lineBreakMode = .byWordWrapping; desc.alignment = .center
 
@@ -2580,7 +2605,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         : playing && player.isPaused ? ("pause.circle.fill", .systemOrange, " paused")
         : playing ? ("play.circle.fill", ACCENT, repeats == 1 ? "" : " \(player.round)/\(repeats == 0 ? "∞" : String(repeats))")
         : ("record.circle", nil, "")
-      let img = NSImage(systemSymbolName: sym, accessibilityDescription: "Atomic")
+      let img = sfImage(sym, 14, .regular)
       img?.isTemplate = tint == nil
       b.image = img; b.contentTintColor = tint; b.title = title
     }
@@ -2762,7 +2787,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   // ---- files ----
   @objc func openDoc() {
     let p = NSOpenPanel()
-    p.allowedContentTypes = [.init(filenameExtension: "atomic")!]
+    if #available(macOS 11.0, *) { p.allowedContentTypes = [.init(filenameExtension: "atomic")!] }
+    else { p.allowedFileTypes = ["atomic"] }
     try? FileManager.default.createDirectory(at: LIBRARY, withIntermediateDirectories: true)
     p.directoryURL = LIBRARY
     activateSelf()
@@ -2779,7 +2805,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   @objc func saveDoc() {
     guard !macro.steps.isEmpty else { NSSound.beep(); return }
     let p = NSSavePanel()
-    p.allowedContentTypes = [.init(filenameExtension: "atomic")!]
+    if #available(macOS 11.0, *) { p.allowedContentTypes = [.init(filenameExtension: "atomic")!] }
+    else { p.allowedFileTypes = ["atomic"] }
     p.nameFieldStringValue = (fileName ?? "macro") + ".atomic"
     try? FileManager.default.createDirectory(at: LIBRARY, withIntermediateDirectories: true)
     p.directoryURL = LIBRARY

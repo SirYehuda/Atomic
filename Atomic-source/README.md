@@ -1,4 +1,4 @@
-<p align="center"><img src="icns/icon.png" width="128" alt="Atomic app icon: a violet tile with a white atom"></p>
+<p align="center"><img src="Atomic-source/icns/icon.png" width="128" alt="Atomic app icon: a violet tile with a white atom"></p>
 
 <h1 align="center">Atomic</h1>
 
@@ -8,13 +8,21 @@
 > **WIP** — Atomic is a work in progress. Tools, shortcuts and layouts may change.
 
 Atomic is a tiny, native macOS utility panel: a macro recorder plus 40 handy
-tools in one dark, Vorssaint-style window. Record your mouse and keyboard once
+tools in one dark panel. Record your mouse and keyboard once
 and replay it at any speed — or open one of the built-in tools from the
 searchable **All tools** page. No account, no telemetry, no network access.
 
 ## Install
 
-Requires macOS 14 or later.
+Requires **macOS 10.15 Catalina or later** on Intel Macs, or **macOS 11 Big Sur or later** on Apple Silicon (M1/M2/M3/M4). The app is a universal binary.
+
+**With Homebrew:**
+
+```sh
+brew tap SirYehuda/atomic
+brew trust siryehuda/atomic
+brew install --cask atomic
+```
 
 **From the DMG:** open `Atomic.dmg`, drag **Atomic** into **Applications**, and
 launch it.
@@ -26,8 +34,8 @@ launch it.
 open ~/Applications/Atomic.app
 ```
 
-`build.sh` compiles `src/main.swift` and `src/tools.swift` with `swiftc`. If the
-Vorssaint signing keychain is unlocked it signs with that identity so macOS keeps
+`build.sh` compiles `src/main.swift` and `src/tools.swift` with `swiftc`. If a
+local signing identity is available it signs with that identity so macOS keeps
 Accessibility across rebuilds; otherwise it signs ad hoc (re-enable Accessibility
 after each rebuild).
 
@@ -136,12 +144,3 @@ icns/             app icon (.icns, png, make-icon.swift)
 Info.plist        bundle metadata and the .atomic document type
 build.sh          compile, sign, install
 ```
-
-## Credits
-
-Atomic began as a from-scratch remake of
-[ja-godfrey/replicat](https://github.com/ja-godfrey/replicat) (MIT) and now
-carries its own panel design, tools and code. The panel style is inspired by
-[Vorssaint](https://github.com/vorssaint/vorssaint-utils).
-
-Source: <https://github.com/SirYehuda/Atomic>

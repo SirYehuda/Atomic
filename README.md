@@ -14,7 +14,7 @@ searchable **All tools** page. No account, no telemetry, no network access.
 
 ## Install
 
-Requires macOS 14 or later.
+Requires **macOS 10.15 Catalina or later** on Intel Macs, or **macOS 11 Big Sur or later** on Apple Silicon (M1/M2/M3/M4). The app is a universal binary.
 
 **With Homebrew:**
 
