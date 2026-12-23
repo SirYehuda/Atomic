@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atomic — 46 Mac tools in one panel</title>
+<meta name="description" content="Atomic is a tiny native macOS utility panel: a macro recorder plus 40 handy tools. Universal Intel + Apple Silicon, no account, no telemetry, no subscriptions.">
+<style>
+  :root { color-scheme: dark; --bg:#0e0e11; --card:#1a1a1f; --line:rgba(255,255,255,.10); --text:#f2f0eb; --muted:rgba(255,255,255,.58); --blue:#4c8dff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--blue); text-decoration:none; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header { display:flex; align-items:center; justify-content:space-between; padding: 22px 0; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; }
+  .brand img { width:30px; height:30px; border-radius:8px; }
+  .gh { color:var(--muted); font-size:14px; }
+  .hero { display:grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items:center; padding: 40px 0 56px; }
+  h1 { font-size: 46px; line-height:1.08; letter-spacing:-.02em; margin: 0 0 14px; }
+  .tag { color:var(--blue); font-weight:600; font-size:14px; letter-spacing:.02em; margin-bottom: 10px; }
+  .sub { color:var(--muted); font-size: 18px; margin: 0 0 26px; max-width: 46ch; }
+  .btns { display:flex; gap:12px; flex-wrap:wrap; margin-bottom: 22px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding: 12px 18px; border-radius: 11px; font-weight:600; font-size: 15px; }
+  .btn.primary { background: var(--blue); color: #06101f; }
+  .btn.ghost { border:1px solid var(--line); color: var(--text); background: rgba(255,255,255,.04); }
+  .brew { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 14px 16px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color:#d8d6d0; overflow-x:auto; white-space:pre; }
+  .hero img.shot { width:100%; border-radius: 16px; border:1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  .pills { display:flex; gap:8px; flex-wrap:wrap; margin: 26px 0 0; }
+  .pill { font-size:12.5px; font-weight:600; color:var(--muted); border:1px solid var(--line); padding: 5px 11px; border-radius: 999px; }
+  h2 { font-size: 28px; letter-spacing:-.01em; margin: 0 0 18px; }
+  section { padding: 40px 0; border-top: 1px solid var(--line); }
+  .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .card h3 { margin:0 0 4px; font-size: 15px; }
+  .card p { margin:0; color:var(--muted); font-size: 13px; }
+  .demo { width:100%; border-radius: 16px; border:1px solid var(--line); }
+  .shots { display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+  .shots img { width:100%; border-radius: 12px; border:1px solid var(--line); }
+  footer { border-top:1px solid var(--line); padding: 26px 0 40px; color:var(--muted); font-size: 13px; display:flex; justify-content:space-between; gap: 16px; flex-wrap:wrap; }
+  @media (max-width: 800px) { .hero { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr 1fr; } .shots { grid-template-columns: 1fr 1fr; } h1 { font-size: 36px; } }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><img src="assets/icon.png" alt=""> Atomic</div>
+    <div class="gh"><a href="https://github.com/SirYehuda/Atomic">GitHub</a> · <a href="https://github.com/SirYehuda/Atomic/releases">Releases</a></div>
+  </header>
+
+  <div class="hero">
+    <div>
+      <div class="tag">Small atom. Big bang.</div>
+      <h1>46 Mac tools.<br>One panel.</h1>
+      <p class="sub">A tiny native macOS utility panel: a macro recorder plus 40 handy tools. Universal binary for Intel and Apple Silicon. No account, no telemetry, no subscriptions.</p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/SirYehuda/Atomic/releases/latest">Download for macOS</a>
+        <a class="btn ghost" href="https://github.com/SirYehuda/Atomic">View source</a>
+      </div>
+      <div class="brew">brew tap SirYehuda/atomic
+brew trust siryehuda/atomic
+brew install --cask atomic</div>
+      <div class="pills">
+        <span class="pill">Intel + Apple Silicon</span>
+        <span class="pill">macOS 10.15+</span>
+        <span class="pill">3 MB app</span>
+        <span class="pill">No network access</span>
+        <span class="pill">WIP</span>
+      </div>
+    </div>
+    <img class="shot" src="assets/panel-home.png" alt="Atomic panel — All tools">
+  </div>
+
+  <section>
+    <h2>Record once. Replay forever.</h2>
+    <img class="demo" src="assets/demo.gif" alt="Atomic demo">
+  </section>
+
+  <section>
+    <h2>Everything in one window</h2>
+    <div class="grid">
+      <div class="card"><h3>Macro Recorder</h3><p>Record clicks, drags, scrolling and typing once. Replay at 0.01×–1000×, loop, trim, pause, 3-2-1 countdown.</p></div>
+      <div class="card"><h3>Auto Clicker</h3><p>Repeated clicks at any interval, at the pointer or a locked spot, with a shortcut you choose.</p></div>
+      <div class="card"><h3>Text Typer</h3><p>Type any text into the frontmost app at a characters-per-second pace you pick.</p></div>
+      <div class="card"><h3>Auto Scroller</h3><p>Continuous scrolling up or down with adjustable speed and distance.</p></div>
+      <div class="card"><h3>Keep Awake</h3><p>Keep the display on for 15 minutes up to 8 hours, or until you stop it.</p></div>
+      <div class="card"><h3>Color Picker</h3><p>Sample the pixel under the pointer and copy its hex code.</p></div>
+      <div class="card"><h3>Clipboard History</h3><p>Keeps your last 25 copied texts so you can paste one again.</p></div>
+      <div class="card"><h3>Text &amp; Dev Tools</h3><p>Case converter, Base64, URL cleaner, JSON formatter, hash, UUID, calculator, unit converter and more.</p></div>
+      <div class="card"><h3>System &amp; Monitors</h3><p>Dark mode, volume, restart Dock/Finder, battery, CPU/memory, disk, ports, top processes, window snapping.</p></div>
+    </div>
+    <div class="shots">
+      <img src="assets/panel-macro.png" alt="Macro tab">
+      <img src="assets/panel-clicker.png" alt="Auto Clicker tab">
+      <img src="assets/panel-typer.png" alt="Text Typer tab">
+      <img src="assets/panel-home.png" alt="All tools">
+    </div>
+  </section>
+
+  <footer>
+    <span>Atomic is a work in progress. Built with Swift &amp; AppKit.</span>
+    <span><a href="https://github.com/SirYehuda/Atomic">github.com/SirYehuda/Atomic</a></span>
+  </footer>
+</div>
+</body>
+</html>
