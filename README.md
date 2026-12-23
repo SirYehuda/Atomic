@@ -1,4 +1,5 @@
-<p align="center"><img src="icns/icon.png" width="128" alt="Atomic app icon: a violet tile with a white atom"></p>
+<p align="center"><img src="Atomic-source/icns/icon.png" width="128" alt="Atomic app icon: a violet tile with a white atom"></p>
+
 
 <h1 align="center">Atomic</h1>
 
