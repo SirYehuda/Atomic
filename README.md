@@ -8,7 +8,7 @@
 > **WIP** — Atomic is a work in progress. Tools, shortcuts and layouts may change.
 
 Atomic is a tiny, native macOS utility panel: a macro recorder plus 40 handy
-tools in one dark, Vorssaint-style window. Record your mouse and keyboard once
+tools in one dark panel. Record your mouse and keyboard once
 and replay it at any speed — or open one of the built-in tools from the
 searchable **All tools** page. No account, no telemetry, no network access.
 
@@ -26,8 +26,8 @@ launch it.
 open ~/Applications/Atomic.app
 ```
 
-`build.sh` compiles `src/main.swift` and `src/tools.swift` with `swiftc`. If the
-Vorssaint signing keychain is unlocked it signs with that identity so macOS keeps
+`build.sh` compiles `src/main.swift` and `src/tools.swift` with `swiftc`. If a
+local signing identity is available it signs with that identity so macOS keeps
 Accessibility across rebuilds; otherwise it signs ad hoc (re-enable Accessibility
 after each rebuild).
 
@@ -136,12 +136,3 @@ icns/             app icon (.icns, png, make-icon.swift)
 Info.plist        bundle metadata and the .atomic document type
 build.sh          compile, sign, install
 ```
-
-## Credits
-
-Atomic began as a from-scratch remake of
-[ja-godfrey/replicat](https://github.com/ja-godfrey/replicat) (MIT) and now
-carries its own panel design, tools and code. The panel style is inspired by
-[Vorssaint](https://github.com/vorssaint/vorssaint-utils).
-
-Source: <https://github.com/SirYehuda/Atomic>
