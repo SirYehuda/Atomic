@@ -916,6 +916,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   var window: NSWindow!
   var homeWindow: NSWindow?
   var aboutWindow: NSWindow?
+  let updateStatus = NSTextField(labelWithString: "")
   let homePerm = Card()
   var clickerWindow: NSWindow?
   let clicker = AutoClicker()
@@ -2200,7 +2201,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   @objc func showAbout() {
     if let w = aboutWindow { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
-    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 430, height: 340),
+    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 430, height: 388),
                      styleMask: [.titled, .closable], backing: .buffered, defer: false)
     w.title = "About Atomic"
     w.appearance = NSAppearance(named: .darkAqua)
@@ -2240,7 +2241,12 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     row.orientation = .horizontal; row.spacing = 8; row.distribution = .fillEqually
     row.heightAnchor.constraint(equalToConstant: 34).isActive = true
 
-    let col = NSStackView(views: [badgeWrap, name, ver, desc, row])
+    let checkBtn = pillButton("Check for Updates", "arrow.triangle.2.circlepath", action: #selector(checkUpdates))
+    updateStatus.font = .systemFont(ofSize: 11, weight: .medium)
+    updateStatus.textColor = MUTED
+    updateStatus.alignment = .center
+
+    let col = NSStackView(views: [badgeWrap, name, ver, desc, row, checkBtn, updateStatus])
     col.orientation = .vertical; col.alignment = .centerX; col.spacing = 8
     col.translatesAutoresizingMaskIntoConstraints = false
     root.addSubview(col)
@@ -2249,11 +2255,45 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
       col.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
       col.topAnchor.constraint(equalTo: root.topAnchor, constant: 22),
       desc.widthAnchor.constraint(equalTo: col.widthAnchor),
-      row.widthAnchor.constraint(equalTo: col.widthAnchor)])
+      row.widthAnchor.constraint(equalTo: col.widthAnchor),
+      checkBtn.widthAnchor.constraint(equalTo: col.widthAnchor),
+      updateStatus.widthAnchor.constraint(equalTo: col.widthAnchor)])
     w.contentView = root
     w.center()
     w.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
+  }
+
+  @objc func checkUpdates() {
+    updateStatus.stringValue = "Checking…"
+    updateStatus.textColor = MUTED
+    guard let url = URL(string: "https://api.github.com/repos/SirYehuda/Atomic/releases/latest") else { return }
+    var req = URLRequest(url: url)
+    req.setValue("Atomic", forHTTPHeaderField: "User-Agent")
+    req.timeoutInterval = 10
+    URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
+      DispatchQueue.main.async {
+        guard let self else { return }
+        guard let d = data,
+              let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let tag = obj["tag_name"] as? String,
+              let html = obj["html_url"] as? String else {
+          self.updateStatus.stringValue = "Couldn't reach GitHub — try again later"
+          self.updateStatus.textColor = DANGER
+          return
+        }
+        let remote = tag.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
+        let current = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0"
+        if remote.compare(current, options: .numeric) == .orderedDescending {
+          self.updateStatus.stringValue = "New version \(tag) available — opening download page…"
+          self.updateStatus.textColor = ACCENT
+          if let u = URL(string: html) { NSWorkspace.shared.open(u) }
+        } else {
+          self.updateStatus.stringValue = "You're up to date (v\(current))"
+          self.updateStatus.textColor = MUTED
+        }
+      }
+    }.resume()
   }
 
   @objc func openAccessibilitySettings() {
