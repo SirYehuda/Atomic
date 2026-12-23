@@ -1096,6 +1096,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     refresh()
     refreshList()
     showHome()
+    if !defaults.bool(forKey: "hasOnboarded"), ProcessInfo.processInfo.environment["ATOMIC_SNAPSHOT"] == nil {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showOnboarding() }
+    }
     if let shot = ProcessInfo.processInfo.environment["ATOMIC_SNAPSHOT"] {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
         for i in [0, 1, 2, 3, 6, 7, 8, 12, 20, 28, 35, 45] {
@@ -1412,6 +1415,23 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   // ---- Home page (built by ToolKit: searchable list of every tool) ----
   func refreshHome() { kit.refreshHome() }
   @objc func goHome() { showTab(0) }
+
+  func showOnboarding() {
+    activateSelf()
+    let a = NSAlert()
+    a.messageText = "Welcome to Atomic"
+    a.informativeText = """
+    • ⌃⌥⇧R records, ⌃⌥⇧P plays, Esc stops. Every thing is also in the ⌃⌥⇧1–9 macro keys.
+    • All 46 tools live under All tools — search or pick from the list.
+    • Turn on Accessibility so macros, typing, clicking and window snapping work.
+    """
+    a.addButton(withTitle: "Open Accessibility Settings")
+    a.addButton(withTitle: "Get Started")
+    let r = a.runModal()
+    if r == .alertFirstButtonReturn { openAccessibilitySettings() }
+    defaults.set(true, forKey: "hasOnboarded")
+    refreshHome()
+  }
 
   // ---- Macro page ----
   func buildMacroPage() -> NSStackView {
