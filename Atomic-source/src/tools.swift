@@ -1718,10 +1718,19 @@ extension ToolKit {
     let bR = btn("Right Half", "rectangle.trailinghalf.inset.filled") { [unowned self] in self.snapWindow(1, st) }
     let bF = btn("Fill Screen", "rectangle.fill") { [unowned self] in self.snapWindow(2, st) }
     let bC = btn("Center", "rectangle.center.inset.filled") { [unowned self] in self.snapWindow(3, st) }
+    let bTL = btn("Top Left", "rectangle.inset.filled") { [unowned self] in self.snapWindow(4, st) }
+    let bTR = btn("Top Right", "rectangle.inset.filled") { [unowned self] in self.snapWindow(5, st) }
+    let bBL = btn("Bottom Left", "rectangle.inset.filled") { [unowned self] in self.snapWindow(6, st) }
+    let bBR = btn("Bottom Right", "rectangle.inset.filled") { [unowned self] in self.snapWindow(7, st) }
+    let bLT = btn("Left Third", "rectangle.leadinghalf.inset.filled") { [unowned self] in self.snapWindow(8, st) }
+    let bRT = btn("Right Third", "rectangle.trailinghalf.inset.filled") { [unowned self] in self.snapWindow(9, st) }
     let r1 = NSStackView(views: [bL, bR]); r1.orientation = .horizontal; r1.spacing = 8; r1.distribution = .fillEqually
     let r2 = NSStackView(views: [bF, bC]); r2.orientation = .horizontal; r2.spacing = 8; r2.distribution = .fillEqually
-    let card = cardWrap(NSStackView(views: [r1, r2]), inset: 12)
-    return page("Window Snapper", "Moves the frontmost window to the left/right half, full screen or centered. Needs Accessibility.", status: st, [card])
+    let r3 = NSStackView(views: [bTL, bTR]); r3.orientation = .horizontal; r3.spacing = 8; r3.distribution = .fillEqually
+    let r4 = NSStackView(views: [bBL, bBR]); r4.orientation = .horizontal; r4.spacing = 8; r4.distribution = .fillEqually
+    let r5 = NSStackView(views: [bLT, bRT]); r5.orientation = .horizontal; r5.spacing = 8; r5.distribution = .fillEqually
+    let card = cardWrap(NSStackView(views: [r1, r2, r3, r4, r5]), inset: 12)
+    return page("Window Snapper", "Moves the frontmost window to halves, corners, thirds, full screen or center. Needs Accessibility.", status: st, [card])
   }
   func snapWindow(_ mode: Int, _ st: NSTextField) {
     guard AXIsProcessTrusted() else { setStatus(st, "Needs Accessibility", DANGER); return }
@@ -1746,6 +1755,12 @@ extension ToolKit {
     case 0: target = NSRect(x: vf.minX, y: vf.minY, width: vf.width / 2, height: vf.height)
     case 1: target = NSRect(x: vf.midX, y: vf.minY, width: vf.width / 2, height: vf.height)
     case 2: target = vf
+    case 4: target = NSRect(x: vf.minX, y: vf.midY, width: vf.width / 2, height: vf.height / 2)
+    case 5: target = NSRect(x: vf.midX, y: vf.midY, width: vf.width / 2, height: vf.height / 2)
+    case 6: target = NSRect(x: vf.minX, y: vf.minY, width: vf.width / 2, height: vf.height / 2)
+    case 7: target = NSRect(x: vf.midX, y: vf.minY, width: vf.width / 2, height: vf.height / 2)
+    case 8: target = NSRect(x: vf.minX, y: vf.minY, width: vf.width / 3, height: vf.height)
+    case 9: target = NSRect(x: vf.maxX - vf.width / 3, y: vf.minY, width: vf.width / 3, height: vf.height)
     default: target = NSRect(x: vf.midX - curSize.width / 2, y: vf.midY - curSize.height / 2, width: curSize.width, height: curSize.height)
     }
     var point = CGPoint(x: target.minX, y: H - target.maxY)

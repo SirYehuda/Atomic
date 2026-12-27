@@ -56,6 +56,7 @@ snapping). The Home page shows a banner until it is granted.
 | ⌃⌥⇧P | Play / stop playback |
 | ⌃⌥⇧S | Pause / resume playback |
 | ⌃⌥⇧1 … ⌃⌥⇧9 | Play the first nine saved macros directly |
+| ⌃⌥⇧K | Open the Command Bar (search every tool) |
 | Esc | Stop whatever is running |
 
 Every shortcut can be changed: click the key-combo button on a tool's page, then
@@ -68,6 +69,7 @@ shortcuts live in **Macro → Options → Shortcuts**.
   (Home, Macro, Auto Clicker, Text Typer, Auto Scroller, Keep Awake, Color Picker, AI Assistant).
 - **Home ("All tools"):** searchable list of every tool, grouped by category, with
   an **‹ All tools** back button on each tool page.
+- **Command Bar (⌃⌥⇧K or ⌘K):** floating search box that jumps to any of the 75 tools.
 - **Menu-bar icon:** mirrors what is running, shows live counters, and stops it
   with one click. Its menu lists every tool.
 - **Floating HUD:** a small pill in the top-right shows recording time, loop
@@ -126,7 +128,7 @@ World Clock.
 Uptime, Top Processes, Display Info, Battery Health, Wi-Fi Details, DNS Lookup,
 Ping.
 
-**Input** — Mouse Jiggler, Window Snapper (left/right half, fill, center).
+**Input** — Mouse Jiggler, Window Snapper (left/right half, corners, thirds, fill, center).
 
 **Utilities** — Screenshot (region/window/full screen to clipboard or Desktop),
 Image Compress (resize + JPEG), QR Code (generate + copy image), Color Converter
@@ -163,5 +165,13 @@ icns/             app icon (.icns, png, make-icon.swift)
 Info.plist        bundle metadata and the .atomic document type
 build.sh          compile, sign, install
 ```
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/assets/panel-home.png" alt="Atomic — All tools" width="45%">
+  &nbsp;
+  <img src="docs/assets/panel-ai.png" alt="Atomic — AI Assistant" width="45%">
+</p>
 
 **Website:** <https://siryehuda.github.io/Atomic/>  ·  **Source:** <https://github.com/SirYehuda/Atomic>

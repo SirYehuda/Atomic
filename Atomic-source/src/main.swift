@@ -963,6 +963,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   var aiEndpointField: NSTextField!
   var aiSendBtn: NSButton!
   var aiTask: URLSessionDataTask?
+  var commandWindow: NSPanel?
+  var commandSearch: NSSearchField?
+  var commandList: FlippedStack?
+  var commandEntries: [(String, Int)] = []
   let typer = TextTyper(), scroller = AutoScroller(), awake = KeepAwake()
   let typerStatus = NSTextField(labelWithString: "Idle")
   var typerText: NSTextView!
@@ -1085,6 +1089,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     setupHotkey("scroller", id: 6, defaultKey: kVK_ANSI_G) { [weak self] in self?.toggleScroller() }
     setupHotkey("awake", id: 7, defaultKey: kVK_ANSI_W) { [weak self] in self?.toggleAwake() }
     setupHotkey("color", id: 9, defaultKey: kVK_ANSI_V) { [weak self] in self?.pickColor() }
+    setupHotkey("command", id: 8, defaultKey: kVK_ANSI_K) { [weak self] in self?.toggleCommandBar() }
     setupClickerHotkey()
     // Ignore every configured global shortcut while recording, not just R and P.
     recorder.isHotkey = { [weak self] e in
@@ -2597,6 +2602,87 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     if let b = statusItem.button { m.popUp(positioning: nil, at: NSPoint(x: 0, y: b.bounds.height + 5), in: b) }
   }
 
+  // ---- Command Bar ----
+  func commandItemsAll() -> [(String, Int)] {
+    var out: [(String, Int)] = [("Home", 0)]
+    for (i, f) in kit.favorites.enumerated() { out.append((f.name, i + 1)) }
+    for (i, t) in kit.tools.enumerated() { out.append((t.name, i + 8)) }
+    return out
+  }
+  @objc func toggleCommandBar() {
+    if let w = commandWindow, w.isVisible { w.orderOut(nil); return }
+    let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 380, height: 440),
+                    styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+    p.title = "Command Bar"
+    p.appearance = NSAppearance(named: .darkAqua)
+    p.backgroundColor = BG
+    p.level = .floating
+    p.isReleasedWhenClosed = false
+    p.center()
+    let root = NSView()
+    root.wantsLayer = true
+    root.layer?.backgroundColor = BG.cgColor
+    let search = NSSearchField()
+    search.placeholderString = "Search 75 tools…"
+    search.font = .systemFont(ofSize: 14)
+    if #available(macOS 11.0, *) { search.controlSize = .large } else { search.controlSize = .regular }
+    search.sendsSearchStringImmediately = true
+    search.target = self; search.action = #selector(commandSearchChanged)
+    search.translatesAutoresizingMaskIntoConstraints = false
+    let list = FlippedStack()
+    list.orientation = .vertical; list.alignment = .width; list.spacing = 4
+    list.translatesAutoresizingMaskIntoConstraints = false
+    let scroll = NSScrollView()
+    scroll.translatesAutoresizingMaskIntoConstraints = false
+    scroll.hasVerticalScroller = true; scroll.drawsBackground = false; scroll.borderType = .noBorder
+    scroll.documentView = list
+    list.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor).isActive = true
+    root.addSubview(search); root.addSubview(scroll)
+    NSLayoutConstraint.activate([
+      search.topAnchor.constraint(equalTo: root.topAnchor, constant: 14),
+      search.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
+      search.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
+      scroll.topAnchor.constraint(equalTo: search.bottomAnchor, constant: 10),
+      scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
+      scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
+      scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -14)])
+    p.contentView = root
+    commandWindow = p; commandSearch = search; commandList = list
+    commandEntries = commandItemsAll()
+    reloadCommand()
+    p.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    p.makeFirstResponder(search)
+  }
+  @objc func commandSearchChanged() {
+    reloadCommand()
+  }
+  func reloadCommand() {
+    guard let list = commandList else { return }
+    for v in list.arrangedSubviews { list.removeArrangedSubview(v); v.removeFromSuperview() }
+    let q = (commandSearch?.stringValue ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+    let matches = commandEntries.filter { q.isEmpty || $0.0.lowercased().contains(q) }
+    for (name, tab) in matches.prefix(40) {
+      let b = NSButton(title: name, target: self, action: #selector(commandPick(_:)))
+      b.bezelStyle = .rounded
+      b.alignment = .left
+      b.font = .systemFont(ofSize: 13)
+      b.tag = tab
+      b.heightAnchor.constraint(equalToConstant: 30).isActive = true
+      list.addArrangedSubview(b)
+    }
+    if matches.isEmpty {
+      let l = label("No matching tools", 12, .regular, MUTED)
+      l.alignment = .center
+      list.addArrangedSubview(l)
+    }
+  }
+  @objc func commandPick(_ sender: NSButton) {
+    commandWindow?.orderOut(nil)
+    showTab(sender.tag)
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
   func buildMenu() {
     let main = NSMenu()
     let appItem = NSMenuItem(); main.addItem(appItem)
@@ -2611,6 +2697,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     file.addItem(withTitle: "Home", action: #selector(showHome), keyEquivalent: "0")
     file.addItem(withTitle: "Macro", action: #selector(openDashboard), keyEquivalent: "1")
     file.addItem(.separator())
+    file.addItem(withTitle: "Command Bar…", action: #selector(toggleCommandBar), keyEquivalent: "k")
     file.addItem(withTitle: "Open…", action: #selector(openDoc), keyEquivalent: "o")
     file.addItem(withTitle: "Save…", action: #selector(saveDoc), keyEquivalent: "s")
     file.addItem(.separator())

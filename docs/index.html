@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Atomic — 46 Mac tools in one panel</title>
-<meta name="description" content="Atomic is a tiny native macOS utility panel: a macro recorder plus 40 handy tools. Separate Intel and Apple Silicon builds. No account, no telemetry, no subscriptions.">
+<title>Atomic — 75 Mac tools in one panel</title>
+<meta name="description" content="Atomic is a tiny native macOS utility panel: a macro recorder, AI Assistant and 65 handy tools. Separate Intel and Apple Silicon builds. No account, no telemetry, no subscriptions.">
 <style>
 :root{color-scheme:dark;--bg:#0e0e11;--card:#1a1a1f;--line:rgba(255,255,255,.10);--text:#f2f0eb;--muted:rgba(255,255,255,.58);--blue:#4c8dff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif}a{color:var(--blue);text-decoration:none}
@@ -23,8 +23,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 <header><div class="brand"><img src="assets/icon.png" alt=""> Atomic</div><div class="gh"><a href="https://github.com/SirYehuda/Atomic">GitHub</a> · <a href="https://github.com/SirYehuda/Atomic/releases">Releases</a></div></header>
 <div class="hero"><div>
 <div class="tag">Small atom. Big bang.</div>
-<h1>46 Mac tools.<br>One panel.</h1>
-<p class="sub">A tiny native macOS utility panel: a macro recorder plus 40 handy tools. No account, no telemetry, no subscriptions.</p>
+<h1>75 Mac tools.<br>One panel.</h1>
+<p class="sub">A tiny native macOS utility panel: a macro recorder, AI Assistant and 65 handy tools. No account, no telemetry, no subscriptions.</p>
 <div class="btns">
 <a class="btn primary" href="https://github.com/SirYehuda/Atomic/releases/latest/download/Atomic-intel.dmg">Download for Intel</a>
 <a class="btn primary" href="https://github.com/SirYehuda/Atomic/releases/latest/download/Atomic-silicon.dmg">Download for Apple Silicon</a>
@@ -32,7 +32,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);f
 <div class="brew">brew tap SirYehuda/atomic
 brew trust siryehuda/atomic
 brew install --cask atomic</div>
-<div class="pills"><span class="pill">Intel · macOS 10.15+</span><span class="pill">Apple Silicon M1–M4 · macOS 11+</span><span class="pill">3 MB app</span><span class="pill">No network access</span><span class="pill">WIP</span></div>
+<div class="pills"><span class="pill">Intel · macOS 10.15+</span><span class="pill">Apple Silicon M1–M4 · macOS 11+</span><span class="pill">3 MB app</span><span class="pill">No telemetry</span><span class="pill">WIP</span></div>
 </div><img class="shot" src="assets/panel-home.png" alt="Atomic panel — All tools"></div>
 <section><h2>Everything in one window</h2><div class="grid">
 <div class="card"><h3>Macro Recorder</h3><p>Record clicks, drags, scrolling and typing once. Replay at 0.01×–1000×, loop, trim, pause, 3-2-1 countdown.</p></div>
@@ -41,11 +41,13 @@ brew install --cask atomic</div>
 <div class="card"><h3>Auto Scroller</h3><p>Continuous scrolling up or down with adjustable speed and distance.</p></div>
 <div class="card"><h3>Keep Awake</h3><p>Keep the display on for 15 minutes up to 8 hours, or until you stop it.</p></div>
 <div class="card"><h3>Color Picker</h3><p>Sample the pixel under the pointer and copy its hex code.</p></div>
+<div class="card"><h3>AI Assistant</h3><p>Use any OpenAI-compatible model to ask questions, summarize clipboard text, fix writing or explain code.</p></div>
+<div class="card"><h3>Screenshot &amp; Images</h3><p>Capture a region, window or full screen; compress and resize images without leaving the panel.</p></div>
 <div class="card"><h3>Clipboard History</h3><p>Keeps your last 25 copied texts so you can paste one again.</p></div>
-<div class="card"><h3>Text &amp; Dev Tools</h3><p>Case converter, Base64, URL cleaner, JSON formatter, hash, UUID, calculator, unit converter and more.</p></div>
-<div class="card"><h3>System &amp; Monitors</h3><p>Dark mode, volume, restart Dock/Finder, battery, CPU/memory, disk, ports, top processes, window snapping.</p></div>
+<div class="card"><h3>Text &amp; Dev Tools</h3><p>Case converter, Base64, JSON formatter, regex tester, CSV→JSON, Markdown→HTML, slugify, checksum, contrast checker and more.</p></div>
+<div class="card"><h3>System &amp; Monitors</h3><p>System info, battery health, Wi-Fi, DNS, ping, CPU/memory, disk, ports, cleanup, hidden files, window snapping (halves, corners, thirds).</p></div>
 </div>
-<div class="shots"><img src="assets/panel-macro.png" alt="Macro tab"><img src="assets/panel-clicker.png" alt="Auto Clicker tab"><img src="assets/panel-typer.png" alt="Text Typer tab"><img src="assets/panel-home.png" alt="All tools"></div>
+<div class="shots"><img src="assets/panel-macro.png" alt="Macro tab"><img src="assets/panel-clicker.png" alt="Auto Clicker tab"><img src="assets/panel-typer.png" alt="Text Typer tab"><img src="assets/panel-home.png" alt="All tools"><img src="assets/panel-ai.png" alt="AI Assistant"></div>
 </section>
 <footer><span>Atomic is a work in progress. Built with Swift &amp; AppKit.</span><span><a href="https://github.com/SirYehuda/Atomic">github.com/SirYehuda/Atomic</a></span></footer>
 </div></body></html>
