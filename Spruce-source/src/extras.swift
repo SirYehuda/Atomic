@@ -1,4 +1,4 @@
-// extras.swift — 25 additional Atomic tools (system, network, text, dev utilities).
+// extras.swift — 25 additional Spruce tools (system, network, text, dev utilities).
 import Cocoa
 
 extension ToolKit {

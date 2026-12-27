@@ -3,38 +3,38 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Atomic</string>
+	<string>Spruce</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Atomic macro</string>
+			<string>Spruce macro</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.github.ja-godfrey.atomic.macro</string>
+				<string>io.github.siryehuda.spruce.macro</string>
 			</array>
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
-	<string>Atomic</string>
+	<string>Spruce</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.ja-godfrey.atomic</string>
+	<string>io.github.siryehuda.spruce</string>
 	<key>CFBundleName</key>
-	<string>Atomic</string>
+	<string>Spruce</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.3.0</string>
+	<string>2.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>7</string>
+	<string>8</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>10.15</string>
 	<key>NSHighResolutionCapable</key>
@@ -47,14 +47,14 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Atomic macro</string>
+			<string>Spruce macro</string>
 			<key>UTTypeIdentifier</key>
-			<string>io.github.ja-godfrey.atomic.macro</string>
+			<string>io.github.siryehuda.spruce.macro</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
-					<string>atomic</string>
+					<string>spruce</string>
 				</array>
 			</dict>
 		</dict>

@@ -1,15 +1,15 @@
-<p align="center"><img src="Atomic-source/icns/icon.png" width="128" alt="Atomic app icon: a violet tile with a white atom"></p>
+<p align="center"><img src="Spruce-source/icns/icon.png" width="128" alt="Spruce app icon: a violet tile with a white atom"></p>
 
-<h1 align="center">Atomic</h1>
+<h1 align="center">Spruce</h1>
 
 <p align="center"><strong>Small atom. Big bang.</strong><br>
 46 tools · one panel · zero subscriptions</p>
 
-> **WIP** — Atomic is a work in progress. Tools, shortcuts and layouts may change.
+> **WIP** — Spruce is a work in progress. Tools, shortcuts and layouts may change.
 
 
 
-Atomic is a tiny, native macOS utility panel (separate **Intel** and **Apple Silicon M1–M4** builds): a macro recorder plus 40 handy tools in one dark panel. Record your mouse and keyboard once
+Spruce is a tiny, native macOS utility panel (separate **Intel** and **Apple Silicon M1–M4** builds): a macro recorder plus 40 handy tools in one dark panel. Record your mouse and keyboard once
 and replay it at any speed — or open one of the built-in tools from the
 searchable **All tools** page. No account, no telemetry, no network access.
 
@@ -17,24 +17,24 @@ searchable **All tools** page. No account, no telemetry, no network access.
 
 Pick the download for your Mac:
 
-- **Intel Macs** (macOS 10.15 Catalina or later): **`Atomic-intel.dmg`**
-- **Apple Silicon** (M1/M2/M3/M4, macOS 11 Big Sur or later): **`Atomic-silicon.dmg`**
+- **Intel Macs** (macOS 10.15 Catalina or later): **`Spruce-intel.dmg`**
+- **Apple Silicon** (M1/M2/M3/M4, macOS 11 Big Sur or later): **`Spruce-silicon.dmg`**
 
 **With Homebrew:**
 
 ```sh
-brew tap SirYehuda/atomic
-brew trust siryehuda/atomic
-brew install --cask atomic
+brew tap SirYehuda/spruce
+brew trust siryehuda/spruce
+brew install --cask spruce
 ```
 
-**From the DMG:** open `Atomic-intel.dmg` or `Atomic-silicon.dmg`, drag **Atomic** into **Applications**, and launch it.
+**From the DMG:** open `Spruce-intel.dmg` or `Spruce-silicon.dmg`, drag **Spruce** into **Applications**, and launch it.
 
 **From source:**
 
 ```sh
-./build.sh            # builds and installs ~/Applications/Atomic.app
-open ~/Applications/Atomic.app
+./build.sh            # builds and installs ~/Applications/Spruce.app
+open ~/Applications/Spruce.app
 ```
 
 `build.sh` compiles `src/main.swift` and `src/tools.swift` with `swiftc`. If a
@@ -42,7 +42,7 @@ local signing identity is available it signs with that identity so macOS keeps
 Accessibility across rebuilds; otherwise it signs ad hoc (re-enable Accessibility
 after each rebuild).
 
-On first launch, allow Atomic under **System Settings › Privacy & Security ›
+On first launch, allow Spruce under **System Settings › Privacy & Security ›
 Accessibility** (needed for recording, playback, typing, clicking and window
 snapping). The Home page shows a banner until it is granted.
 
@@ -81,12 +81,12 @@ shortcuts live in **Macro → Options → Shortcuts**.
   ignores mouse events so recorded clicks land on the app underneath.
 - **3-2-1 countdown** before playing, optional sound cues, optional auto-save of
   recordings into the library.
-- **Macro library** — saved `.atomic` files with search, Play / Open / Delete
+- **Macro library** — saved `.spruce` files with search, Play / Open / Delete
   buttons, right-click Rename, Duplicate, Reveal in Finder, Delete.
 - **Screen-layout check** — warns before playing a macro recorded on a different
   display setup.
-- Drag a `.atomic` file onto the window to open it. The latest recording is
-  autosaved to `~/Library/Application Support/Atomic/last.atomic`.
+- Drag a `.spruce` file onto the window to open it. The latest recording is
+  autosaved to `~/Library/Application Support/Spruce/last.spruce`.
 
 ## All 46 tools
 
@@ -123,17 +123,17 @@ Uptime, Top Processes.
 
 ## Files & data
 
-- Macros: `~/Library/Application Support/Atomic/Macros/*.atomic`
-- Last recording / scratchpad: `~/Library/Application Support/Atomic/`
-- Log: `~/Library/Logs/Atomic.log`
-- Settings: `UserDefaults` domain `io.github.ja-godfrey.atomic`
-- Macro format: binary plist (`format` = `atomic`, `version` = 3) of serialized
+- Macros: `~/Library/Application Support/Spruce/Macros/*.spruce`
+- Last recording / scratchpad: `~/Library/Application Support/Spruce/`
+- Log: `~/Library/Logs/Spruce.log`
+- Settings: `UserDefaults` domain `io.github.siryehuda.spruce`
+- Macro format: binary plist (`format` = `spruce`, `version` = 3) of serialized
   `CGEvent`s with timestamps and the display layout.
 
 ## Privacy
 
-Atomic makes no network connections and collects nothing. Events it posts are
-tagged and never re-recorded; clicks on Atomic itself are left out of
+Spruce makes no network connections and collects nothing. Events it posts are
+tagged and never re-recorded; clicks on Spruce itself are left out of
 recordings. The only permission it needs is Accessibility — auto-clicking,
 typing, scrolling and macro playback post real system events, and window
 snapping uses the Accessibility API.
@@ -144,8 +144,8 @@ snapping uses the Accessibility API.
 src/main.swift    panel, macro engine, recorder, player, Auto Clicker, Text Typer, ...
 src/tools.swift   ToolKit: 40 extra tools + searchable Home
 icns/             app icon (.icns, png, make-icon.swift)
-Info.plist        bundle metadata and the .atomic document type
+Info.plist        bundle metadata and the .spruce document type
 build.sh          compile, sign, install
 ```
 
-**Website:** <https://siryehuda.github.io/Atomic/>  ·  **Source:** <https://github.com/SirYehuda/Atomic>
+**Website:** <https://siryehuda.github.io/Spruce/>  ·  **Source:** <https://github.com/SirYehuda/Spruce>

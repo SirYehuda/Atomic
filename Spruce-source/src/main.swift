@@ -1,4 +1,4 @@
-// Atomic — a macro recorder for macOS.
+// Spruce — a macro recorder for macOS.
 //
 // Record your mouse and keyboard once, then replay it at any speed, as many
 // times as you like. A dark dashboard window holds the two big buttons, speed
@@ -11,12 +11,12 @@
 //
 // Each event is stored as macOS's own serialized CGEvent, so playback reproduces
 // clicks, double-clicks, drags, scrolling, modifier keys and typing faithfully.
-// Events Atomic posts are tagged, so they are never re-recorded and never trip
-// the stop-on-mouse-move guard. Hotkeys and clicks on Atomic itself are left out.
+// Events Spruce posts are tagged, so they are never re-recorded and never trip
+// the stop-on-mouse-move guard. Hotkeys and clicks on Spruce itself are left out.
 //
-// Files: .atomic (binary plist). The last recording is kept automatically in
-// ~/Library/Application Support/Atomic/last.atomic and reloaded at launch.
-// Saved macros live in ~/Library/Application Support/Atomic/Macros.
+// Files: .spruce (binary plist). The last recording is kept automatically in
+// ~/Library/Application Support/Spruce/last.spruce and reloaded at launch.
+// Saved macros live in ~/Library/Application Support/Spruce/Macros.
 // Needs one permission: Accessibility.
 import Cocoa
 import Carbon.HIToolbox
@@ -24,10 +24,10 @@ import IOKit.pwr_mgt
 
 let TAG: Int64 = 0x4154_4F4D_4943                // "ATOMIC": marks events we post
 let SUPPORT = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-  .appendingPathComponent("Atomic")
-let LAST = SUPPORT.appendingPathComponent("last.atomic")
+  .appendingPathComponent("Spruce")
+let LAST = SUPPORT.appendingPathComponent("last.spruce")
 let LIBRARY = SUPPORT.appendingPathComponent("Macros")
-let LOGFILE = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Atomic.log")
+let LOGFILE = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Spruce.log")
 let kit = ToolKit()
 let HOTKEY_MODS: CGEventFlags = [.maskControl, .maskAlternate, .maskShift]
 let MODMASK: UInt64 = CGEventFlags([.maskShift, .maskControl, .maskAlternate, .maskCommand]).rawValue
@@ -127,7 +127,7 @@ struct Macro {
 
 enum MacroFile {
   static func write(_ m: Macro, to url: URL) throws {
-    var p: [String: Any] = ["format": "atomic", "version": 3,
+    var p: [String: Any] = ["format": "spruce", "version": 3,
                             "steps": m.steps.map { ["t": $0.t, "d": $0.data] as [String: Any] }]
     if let s = m.screens { p["screens"] = s.map { [$0.minX, $0.minY, $0.width, $0.height] } }
     let d = try PropertyListSerialization.data(fromPropertyList: p, format: .binary, options: 0)
@@ -166,7 +166,7 @@ struct SavedMacro {
   let length: Double
 }
 
-/// Every .atomic macro in the library folder and in Documents, A–Z.
+/// Every .spruce macro in the library folder and in Documents, A–Z.
 func libraryMacros() -> [SavedMacro] {
   let fm = FileManager.default
   try? fm.createDirectory(at: LIBRARY, withIntermediateDirectories: true)
@@ -174,7 +174,7 @@ func libraryMacros() -> [SavedMacro] {
   var seen = Set<String>(), out: [SavedMacro] = []
   for dir in dirs {
     for u in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-    where u.pathExtension.lowercased() == "atomic" && !seen.contains(u.path) {
+    where u.pathExtension.lowercased() == "spruce" && !seen.contains(u.path) {
       seen.insert(u.path)
       guard let m = try? MacroFile.read(u), !m.steps.isEmpty else { continue }
       out.append(SavedMacro(url: u, name: u.deletingPathExtension().lastPathComponent,
@@ -192,7 +192,7 @@ final class Recorder {
   private var start: UInt64 = 0
   private var down = Set<Int64>()               // key codes pressed during the recording
   private var steps: [Step] = []
-  var ignore: () -> [CGRect] = { [] }           // Atomic's own window and menu-bar icon, CG coordinates
+  var ignore: () -> [CGRect] = { [] }           // Spruce's own window and menu-bar icon, CG coordinates
   var isHotkey: (CGEvent) -> Bool = { _ in false } // global shortcuts must not be recorded
 
   var isRecording: Bool { tap != nil }
@@ -649,7 +649,7 @@ final class KeepAwake {
 
   func start(minutes: Int) {
     stop()
-    let reason = "Atomic Keep Awake" as CFString
+    let reason = "Spruce Keep Awake" as CFString
     let r = IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
                                         IOPMAssertionLevel(kIOPMAssertionLevelOn), reason, &assertion)
     guard r == kIOReturnSuccess else { NSSound.beep(); return }
@@ -817,7 +817,7 @@ final class BarView: NSView {
 /// Top-anchored stack, so a short macro list starts at the top of its scroll view.
 final class FlippedStack: NSStackView { override var isFlipped: Bool { true } }
 
-/// The window's root view: accepts dropped .atomic files.
+/// The window's root view: accepts dropped .spruce files.
 final class DropView: NSView {
   var onDrop: (URL) -> Void = { _ in }
   override init(frame: NSRect) {
@@ -836,7 +836,7 @@ final class DropView: NSView {
   }
   private func url(from info: NSDraggingInfo) -> URL? {
     guard let s = info.draggingPasteboard.string(forType: .fileURL), let u = URL(string: s),
-          u.pathExtension.lowercased() == "atomic" else { return nil }
+          u.pathExtension.lowercased() == "spruce" else { return nil }
     return u
   }
 }
@@ -1078,7 +1078,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     buildMenu()
     buildWindow()
     buildStatusItem()
-    ProcessInfo.processInfo.disableAutomaticTermination("Atomic dashboard")
+    ProcessInfo.processInfo.disableAutomaticTermination("Spruce dashboard")
     ProcessInfo.processInfo.disableSuddenTermination()
     trace("launch trusted=\(AXIsProcessTrusted())")
     macro = (try? MacroFile.read(LAST)) ?? Macro()
@@ -1151,10 +1151,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     refresh()
     refreshList()
     showHome()
-    if !defaults.bool(forKey: "hasOnboarded"), ProcessInfo.processInfo.environment["ATOMIC_SNAPSHOT"] == nil {
+    if !defaults.bool(forKey: "hasOnboarded"), ProcessInfo.processInfo.environment["SPRUCE_SNAPSHOT"] == nil {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showOnboarding() }
     }
-    if let shot = ProcessInfo.processInfo.environment["ATOMIC_SNAPSHOT"] {
+    if let shot = ProcessInfo.processInfo.environment["SPRUCE_SNAPSHOT"] {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
         for i in [0, 1, 2, 3, 6, 7, 8, 12, 20, 28, 35, 45] {
           self.showTab(i)
@@ -1194,7 +1194,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     return l
   }
   func wordmark(_ size: CGFloat) -> NSTextField {
-    let l = NSTextField(labelWithString: "Atomic")
+    let l = NSTextField(labelWithString: "Spruce")
     l.font = .systemFont(ofSize: size, weight: .bold)
     l.textColor = INK
     return l
@@ -1296,7 +1296,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 468, height: 812),
                      styleMask: [.titled, .closable, .miniaturizable],
                      backing: .buffered, defer: false)
-    w.title = "Atomic"
+    w.title = "Spruce"
     w.appearance = NSAppearance(named: .darkAqua)
     w.backgroundColor = BG
     w.isReleasedWhenClosed = false
@@ -1381,7 +1381,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     pages = []
     backBtn.isHidden = true
 
-    let tag = NSTextField(labelWithString: "Small atom. Big bang.")
+    let tag = NSTextField(labelWithString: "Small tool. Big bang.")
     tag.font = .systemFont(ofSize: 11.5, weight: .medium)
     tag.textColor = MUTED
     tag.alignment = .center
@@ -1490,7 +1490,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func showOnboarding() {
     activateSelf()
     let a = NSAlert()
-    a.messageText = "Welcome to Atomic"
+    a.messageText = "Welcome to Spruce"
     a.informativeText = """
     • ⌃⌥⇧R records, ⌃⌥⇧P plays, Esc stops. Every thing is also in the ⌃⌥⇧1–9 macro keys.
     • All 46 tools live under All tools — search or pick from the list.
@@ -1622,7 +1622,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   func footerStatusRow() -> NSStackView {
-    let row = NSStackView(views: [label("Atomic", 15, .semibold, INK), NSView(), statusPill])
+    let row = NSStackView(views: [label("Spruce", 15, .semibold, INK), NSView(), statusPill])
     row.orientation = .horizontal; row.alignment = .firstBaseline
     return row
   }
@@ -2162,7 +2162,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     colorStatus.alignment = .right
     let header = NSStackView(views: [title, NSView(), colorStatus])
     header.orientation = .horizontal; header.alignment = .lastBaseline
-    let sub = label("Hides Atomic, waits 3 seconds, samples the pixel under the pointer and copies its hex code to the clipboard.", 12, .regular, MUTED)
+    let sub = label("Hides Spruce, waits 3 seconds, samples the pixel under the pointer and copies its hex code to the clipboard.", 12, .regular, MUTED)
     sub.maximumNumberOfLines = 2; sub.lineBreakMode = .byWordWrapping
 
     colorSwatch = NSView()
@@ -2459,17 +2459,17 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   @objc func openGithub() {
-    if let u = URL(string: "https://github.com/SirYehuda/Atomic") { NSWorkspace.shared.open(u) }
+    if let u = URL(string: "https://github.com/SirYehuda/Spruce") { NSWorkspace.shared.open(u) }
   }
   @objc func openDownload() {
-    if let u = URL(string: "https://github.com/SirYehuda/Atomic/releases") { NSWorkspace.shared.open(u) }
+    if let u = URL(string: "https://github.com/SirYehuda/Spruce/releases") { NSWorkspace.shared.open(u) }
   }
 
   @objc func showAbout() {
     if let w = aboutWindow { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
     let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 430, height: 388),
                      styleMask: [.titled, .closable], backing: .buffered, defer: false)
-    w.title = "About Atomic"
+    w.title = "About Spruce"
     w.appearance = NSAppearance(named: .darkAqua)
     w.backgroundColor = BG
     w.isReleasedWhenClosed = false
@@ -2497,7 +2497,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let name = wordmark(20); name.alignment = .center
     let shortVer = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0"
     let ver = label("Version \(shortVer)  ·  Work in progress  ·  macOS", 11.5, .regular, MUTED); ver.alignment = .center
-    let desc = label("Record your mouse and keyboard once, then replay at any speed, as many times as you like. Esc, moving the mouse, or clicking stops playback. Save macros as .atomic files. No account, no network.", 12.5, .regular, MUTED)
+    let desc = label("Record your mouse and keyboard once, then replay at any speed, as many times as you like. Esc, moving the mouse, or clicking stops playback. Save macros as .spruce files. No account, no network.", 12.5, .regular, MUTED)
     desc.maximumNumberOfLines = 6; desc.lineBreakMode = .byWordWrapping; desc.alignment = .center
 
     let bGithub = pillButton("GitHub", "link", action: #selector(openGithub))
@@ -2533,9 +2533,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   @objc func checkUpdates() {
     updateStatus.stringValue = "Checking…"
     updateStatus.textColor = MUTED
-    guard let url = URL(string: "https://api.github.com/repos/SirYehuda/Atomic/releases/latest") else { return }
+    guard let url = URL(string: "https://api.github.com/repos/SirYehuda/Spruce/releases/latest") else { return }
     var req = URLRequest(url: url)
-    req.setValue("Atomic", forHTTPHeaderField: "User-Agent")
+    req.setValue("Spruce", forHTTPHeaderField: "User-Agent")
     req.timeoutInterval = 10
     URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
       DispatchQueue.main.async {
@@ -2595,10 +2595,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     m.addItem(withTitle: "Open…", action: #selector(openDoc), keyEquivalent: "").target = self
     m.addItem(withTitle: "Save…", action: macro.steps.isEmpty ? nil : #selector(saveDoc), keyEquivalent: "").target = self
     m.addItem(.separator())
-    m.addItem(withTitle: "About Atomic", action: #selector(showAbout), keyEquivalent: "").target = self
+    m.addItem(withTitle: "About Spruce", action: #selector(showAbout), keyEquivalent: "").target = self
     m.addItem(withTitle: "Accessibility Settings…", action: #selector(openAccessibilitySettings), keyEquivalent: "").target = self
     m.addItem(.separator())
-    m.addItem(withTitle: "Quit Atomic", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+    m.addItem(withTitle: "Quit Spruce", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
     if let b = statusItem.button { m.popUp(positioning: nil, at: NSPoint(x: 0, y: b.bounds.height + 5), in: b) }
   }
 
@@ -2687,10 +2687,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let main = NSMenu()
     let appItem = NSMenuItem(); main.addItem(appItem)
     let appMenu = NSMenu()
-    appMenu.addItem(withTitle: "About Atomic", action: #selector(showAbout), keyEquivalent: "")
+    appMenu.addItem(withTitle: "About Spruce", action: #selector(showAbout), keyEquivalent: "")
     appMenu.addItem(withTitle: "Accessibility Settings…", action: #selector(openAccessibilitySettings), keyEquivalent: "")
     appMenu.addItem(.separator())
-    appMenu.addItem(withTitle: "Quit Atomic", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    appMenu.addItem(withTitle: "Quit Spruce", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     appItem.submenu = appMenu
     let fileItem = NSMenuItem(); main.addItem(fileItem)
     let file = NSMenu(title: "File")
@@ -2827,9 +2827,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     guard let path = i.representedObject as? String else { return }
     let src = URL(fileURLWithPath: path)
     let dir = src.deletingLastPathComponent(), stem = src.deletingPathExtension().lastPathComponent
-    var dest = dir.appendingPathComponent(stem + " copy.atomic"); var n = 2
+    var dest = dir.appendingPathComponent(stem + " copy.spruce"); var n = 2
     while FileManager.default.fileExists(atPath: dest.path) {
-      dest = dir.appendingPathComponent(stem + " copy \(n).atomic"); n += 1
+      dest = dir.appendingPathComponent(stem + " copy \(n).spruce"); n += 1
     }
     try? FileManager.default.copyItem(at: src, to: dest)
     refreshList()
@@ -2850,7 +2850,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     guard a.runModal() == .alertFirstButtonReturn else { return }
     let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !name.isEmpty, name != old, !name.contains("/") else { return }
-    let dest = src.deletingLastPathComponent().appendingPathComponent(name + ".atomic")
+    let dest = src.deletingLastPathComponent().appendingPathComponent(name + ".spruce")
     guard !FileManager.default.fileExists(atPath: dest.path) else { NSSound.beep(); return }
     try? FileManager.default.moveItem(at: src, to: dest)
     if fileName == old { fileName = name }
@@ -2974,7 +2974,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var hudText: String? = nil
     if !trusted {
       pill = "Accessibility needed"; pillColor = .systemOrange
-      detail = "System Settings › Privacy & Security › turn on Atomic."
+      detail = "System Settings › Privacy & Security › turn on Spruce."
     } else if recording {
       pill = "● Recording  \(clock(recorder.elapsed))"; pillColor = DANGER
       detail = "Press ⌃⌥⇧R or the stop button when you're done"
@@ -3107,7 +3107,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
       } else if autoSave {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"
         let name = "Macro " + f.string(from: Date())
-        try? MacroFile.write(macro, to: LIBRARY.appendingPathComponent(name + ".atomic"))
+        try? MacroFile.write(macro, to: LIBRARY.appendingPathComponent(name + ".spruce"))
         fileName = name
       }
       if soundCues { NSSound.beep() }
@@ -3195,8 +3195,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   // ---- files ----
   @objc func openDoc() {
     let p = NSOpenPanel()
-    if #available(macOS 11.0, *) { p.allowedContentTypes = [.init(filenameExtension: "atomic")!] }
-    else { p.allowedFileTypes = ["atomic"] }
+    if #available(macOS 11.0, *) { p.allowedContentTypes = [.init(filenameExtension: "spruce")!] }
+    else { p.allowedFileTypes = ["spruce"] }
     try? FileManager.default.createDirectory(at: LIBRARY, withIntermediateDirectories: true)
     p.directoryURL = LIBRARY
     activateSelf()
@@ -3213,9 +3213,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   @objc func saveDoc() {
     guard !macro.steps.isEmpty else { NSSound.beep(); return }
     let p = NSSavePanel()
-    if #available(macOS 11.0, *) { p.allowedContentTypes = [.init(filenameExtension: "atomic")!] }
-    else { p.allowedFileTypes = ["atomic"] }
-    p.nameFieldStringValue = (fileName ?? "macro") + ".atomic"
+    if #available(macOS 11.0, *) { p.allowedContentTypes = [.init(filenameExtension: "spruce")!] }
+    else { p.allowedFileTypes = ["spruce"] }
+    p.nameFieldStringValue = (fileName ?? "macro") + ".spruce"
     try? FileManager.default.createDirectory(at: LIBRARY, withIntermediateDirectories: true)
     p.directoryURL = LIBRARY
     activateSelf()
