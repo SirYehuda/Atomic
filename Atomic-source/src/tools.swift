@@ -37,7 +37,8 @@ final class ToolKit: NSObject {
     ("typer", "Text Typer", "keyboard", "Type any text into the app in front of you at a chosen speed.", 482),
     ("scroller", "Auto Scroller", "arrow.up.arrow.down", "Scroll the window under the pointer continuously.", 424),
     ("awake", "Keep Awake", "moon.fill", "Keep the display awake for downloads, renders and reads.", 372),
-    ("color", "Color Picker", "eyedropper", "Sample the pixel under the pointer and copy its hex.", 360)
+    ("color", "Color Picker", "eyedropper", "Sample the pixel under the pointer and copy its hex.", 360),
+    ("ai", "AI Assistant", "sparkles", "Ask an AI or turn clipboard text into answers and fixes.", 690)
   ]
 
   // MARK: - helpers
@@ -241,6 +242,7 @@ final class ToolKit: NSObject {
       ToolDef(id: "clipboard", name: "Clipboard History", symbol: "doc.on.clipboard", desc: "Keeps recent copied text so you can paste it again.", group: "Productivity", height: 560, build: buildClipboard),
       ToolDef(id: "snippets", name: "Text Snippets", symbol: "text.badge.plus", desc: "Save reusable text snippets and copy them in one click.", group: "Productivity", height: 560, build: buildSnippets),
       ToolDef(id: "scratchpad", name: "Scratchpad", symbol: "note.text", desc: "A persistent notepad that saves itself.", group: "Productivity", height: 520, build: buildScratchpad),
+      ToolDef(id: "plainpaste", name: "Plain Text Paste", symbol: "scissors", desc: "Strip rich formatting from the clipboard so pasting is plain text.", group: "Productivity", height: 420, build: buildPlainPaste),
       ToolDef(id: "caseconv", name: "Case Converter", symbol: "textformat", desc: "Change text to UPPER, lower, Title, snake_case or camelCase.", group: "Text", height: 560, build: buildCaseConverter),
       ToolDef(id: "base64", name: "Base64", symbol: "chevron.left.forwardslash.chevron.right", desc: "Encode or decode Base64 text.", group: "Text", height: 460, build: buildBase64),
       ToolDef(id: "urlclean", name: "URL Cleaner", symbol: "link.badge.plus", desc: "Strip tracking parameters from a link.", group: "Text", height: 430, build: buildURLCleaner),
@@ -265,6 +267,8 @@ final class ToolKit: NSObject {
       ToolDef(id: "topproc", name: "Top Processes", symbol: "list.number", desc: "The processes using the most CPU right now.", group: "Monitors", height: 520, build: buildTopProc),
       ToolDef(id: "jiggler", name: "Mouse Jiggler", symbol: "cursorarrow.motionlines", desc: "Nudge the pointer periodically to look active.", group: "Input", height: 420, build: buildJiggler),
       ToolDef(id: "snap", name: "Window Snapper", symbol: "macwindow", desc: "Snap the front window to the left, right or fill the screen.", group: "Input", height: 450, build: buildSnap),
+      ToolDef(id: "screenshot", name: "Screenshot", symbol: "camera.viewfinder", desc: "Capture a region, window or the whole screen to clipboard or Desktop.", group: "Utilities", height: 430, build: buildScreenshot),
+      ToolDef(id: "imagetool", name: "Image Compress", symbol: "photo.on.rectangle.angled", desc: "Compress or resize an image to JPEG with sips.", group: "Utilities", height: 450, build: buildImageTool),
       ToolDef(id: "qr", name: "QR Code", symbol: "qrcode", desc: "Turn text or a link into a QR code.", group: "Utilities", height: 540, build: buildQR),
       ToolDef(id: "colorconv", name: "Color Converter", symbol: "paintpalette", desc: "Convert between HEX and RGB values.", group: "Utilities", height: 440, build: buildColorConv)
     ]
@@ -282,7 +286,7 @@ final class ToolKit: NSObject {
     pageCache[def.id] = p
     return p
   }
-  func navIndex(forToolIndex i: Int) -> Int { i + 7 }
+  func navIndex(forToolIndex i: Int) -> Int { i + 8 }
 
   private let unitDefs: [String: [String: Double]] = [
   "Length": ["m": 1, "km": 1000, "cm": 0.01, "mm": 0.001, "mile": 1609.344, "foot": 0.3048, "inch": 0.0254],
@@ -1726,6 +1730,154 @@ extension ToolKit {
       AXUIElementSetAttributeValue(win, kAXSizeAttribute as CFString, sv)
       setStatus(st, "● Snapped")
     }
+  }
+
+  // ---- Screenshot ----
+  func buildScreenshot() -> NSStackView {
+    let st = status("Ready")
+    ui["shot.status"] = st
+    let copyCheck = NSButton(checkboxWithTitle: "Copy to clipboard (otherwise saves to Desktop)", target: nil, action: nil)
+    copyCheck.state = .on
+    copyCheck.font = .systemFont(ofSize: 12)
+    ui["shot.copy"] = copyCheck
+    let region = btn("Region", "viewfinder") { [unowned self] in self.captureShot(0, st) }
+    let window = btn("Window", "macwindow") { [unowned self] in self.captureShot(1, st) }
+    let full = btn("Full Screen", "display") { [unowned self] in self.captureShot(2, st) }
+    let row = NSStackView(views: [region, window, full])
+    row.orientation = .horizontal; row.spacing = 6; row.distribution = .fillEqually
+    row.heightAnchor.constraint(equalToConstant: 32).isActive = true
+    let inner = NSStackView(views: [row, copyCheck])
+    inner.orientation = .vertical; inner.alignment = .leading; inner.spacing = 10
+    inner.widthAnchor.constraint(equalToConstant: 380).isActive = true
+    row.widthAnchor.constraint(equalTo: inner.widthAnchor).isActive = true
+    return page("Screenshot", "Capture a screen region, a window or the whole display.", status: st, [cardWrap(inner)])
+  }
+  func captureShot(_ mode: Int, _ st: NSTextField) {
+    let copy = (ui["shot.copy"] as? NSButton)?.state == .on
+    let fm = FileManager.default
+    let dir = fm.urls(for: .desktopDirectory, in: .userDomainMask).first ?? fm.homeDirectoryForCurrentUser
+    let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"
+    let path = dir.appendingPathComponent("Screenshot \(f.string(from: Date())).png").path
+    var args: [String] = []
+    if mode == 0 { args = ["-i"] }
+    else if mode == 1 { args = ["-i", "-w"] }
+    else { args = ["-x"] }
+    args.append(copy ? "-c" : path)
+    setStatus(st, "Capturing…")
+    NSApp.hide(nil)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+      let p = Process()
+      p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+      p.arguments = args
+      p.terminationHandler = { proc in
+        DispatchQueue.main.async {
+          if proc.terminationStatus == 0 {
+            self.setStatus(st, copy ? "● Copied to clipboard" : "● Saved to Desktop")
+            if !copy { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+          } else {
+            self.setStatus(st, "Cancelled", MUTED)
+          }
+          NSApp.unhide(nil)
+          self.app?.window.makeKeyAndOrderFront(nil)
+          NSApp.activate(ignoringOtherApps: true)
+        }
+      }
+      do { try p.run() } catch { self.setStatus(st, "screencapture failed", DANGER); NSApp.unhide(nil) }
+    }
+  }
+
+  // ---- Plain Text Paste ----
+  func buildPlainPaste() -> NSStackView {
+    let st = status("Ready")
+    let preview = NSTextView(frame: NSRect(x: 0, y: 0, width: 380, height: 110))
+    preview.isEditable = false; preview.isRichText = false
+    preview.font = .systemFont(ofSize: 12.5); preview.textColor = INK
+    preview.drawsBackground = true; preview.backgroundColor = NSColor(white: 1, alpha: 0.07)
+    preview.wantsLayer = true; preview.layer?.cornerRadius = 8
+    preview.layer?.borderWidth = 1; preview.layer?.borderColor = HAIR.cgColor
+    preview.layer?.masksToBounds = true; preview.textContainerInset = NSSize(width: 4, height: 6)
+    preview.autoresizingMask = [.width]; preview.isVerticallyResizable = true
+    ui["plain.tv"] = preview
+    let scroll = NSScrollView()
+    scroll.translatesAutoresizingMaskIntoConstraints = false
+    scroll.hasVerticalScroller = true; scroll.drawsBackground = false; scroll.borderType = .noBorder
+    scroll.documentView = preview
+    scroll.heightAnchor.constraint(equalToConstant: 110).isActive = true
+    let refresh = btn("Show Clipboard", "eye") { [unowned self] in self.plainRefresh(st) }
+    let strip = btn("Strip Formatting", "scissors") { [unowned self] in self.plainStrip(st) }
+    let row = NSStackView(views: [refresh, strip])
+    row.orientation = .horizontal; row.spacing = 8; row.distribution = .fillEqually
+    row.heightAnchor.constraint(equalToConstant: 32).isActive = true
+    plainRefresh(st)
+    return page("Plain Text Paste", "Removes fonts, colours and images from copied text. After stripping, paste with ⌘V as usual.", status: st, [scroll, row])
+  }
+  func plainRefresh(_ st: NSTextField) {
+    let s = NSPasteboard.general.string(forType: .string) ?? ""
+    (ui["plain.tv"] as? NSTextView)?.string = s
+    setStatus(st, s.isEmpty ? "Clipboard has no text" : "● \(s.count) characters on clipboard")
+  }
+  func plainStrip(_ st: NSTextField) {
+    let pb = NSPasteboard.general
+    guard let s = pb.string(forType: .string), !s.isEmpty else { NSSound.beep(); setStatus(st, "Clipboard has no text", DANGER); return }
+    pb.clearContents()
+    pb.setString(s, forType: .string)
+    (ui["plain.tv"] as? NSTextView)?.string = s
+    setStatus(st, "● Plain text copied — paste with ⌘V")
+  }
+
+  // ---- Image Compress ----
+  func buildImageTool() -> NSStackView {
+    let st = status("Ready")
+    ui["img.url"] = ""
+    let pathLabel = lbl("No image selected", 11.5, .regular, MUTED)
+    pathLabel.lineBreakMode = .byTruncatingMiddle
+    ui["img.label"] = pathLabel
+    let choose = btn("Choose Image…", "folder") { [unowned self] in self.imageChoose(st) }
+    let quality = field("img.q", "70", mono: true)
+    let maxW = field("img.w", "0", mono: true)
+    let compress = btn("Compress to JPEG", "arrow.down.right.and.arrow.up.left") { [unowned self] in self.imageCompress(st) }
+    let btnRow = NSStackView(views: [choose, compress])
+    btnRow.orientation = .horizontal; btnRow.spacing = 8; btnRow.distribution = .fillEqually
+    btnRow.heightAnchor.constraint(equalToConstant: 32).isActive = true
+    let qRow = row("JPEG quality (1–100)", quality)
+    let wRow = row("Max width px (0 = keep)", maxW)
+    let inner = NSStackView(views: [pathLabel, btnRow, qRow, wRow])
+    inner.orientation = .vertical; inner.alignment = .leading; inner.spacing = 8
+    for v in [pathLabel, btnRow, qRow, wRow] as [NSView] {
+      v.widthAnchor.constraint(equalTo: inner.widthAnchor).isActive = true
+    }
+    return page("Image Compress", "Compress or resize a PNG, JPEG, HEIC or TIFF to a smaller JPEG next to the original.", status: st, [cardWrap(inner)])
+  }
+  func imageChoose(_ st: NSTextField) {
+    let p = NSOpenPanel()
+    p.allowedFileTypes = ["png", "jpg", "jpeg", "heic", "tiff", "bmp", "gif"]
+    p.allowsMultipleSelection = false
+    if p.runModal() == .OK, let u = p.url {
+      ui["img.url"] = u.path
+      if let l = ui["img.label"] as? NSTextField { l.stringValue = u.lastPathComponent }
+      let size = ((try? FileManager.default.attributesOfItem(atPath: u.path))?[.size] as? NSNumber)?.intValue ?? 0
+      setStatus(st, "Selected · \(size / 1024) KB")
+    }
+  }
+  func imageCompress(_ st: NSTextField) {
+    guard let src = ui["img.url"] as? String, !src.isEmpty else { NSSound.beep(); setStatus(st, "Choose an image first", DANGER); return }
+    let q = max(1, min(100, Int((ui["img.q"] as? NSTextField)?.stringValue ?? "70") ?? 70))
+    let w = max(0, Int((ui["img.w"] as? NSTextField)?.stringValue ?? "0") ?? 0)
+    let out = (src as NSString).deletingPathExtension + "-compressed.jpg"
+    var args: [String] = []
+    if w > 0 { args += ["--resampleWidth", "\(w)"] }
+    args += ["-s", "format", "jpeg", "-s", "formatOptions", "\(q)", src, "--out", out]
+    let r = runOut("/usr/bin/sips", args)
+    let fm = FileManager.default
+    if fm.fileExists(atPath: out) {
+      let before = ((try? fm.attributesOfItem(atPath: src))?[.size] as? NSNumber)?.intValue ?? 0
+      let after = ((try? fm.attributesOfItem(atPath: out))?[.size] as? NSNumber)?.intValue ?? 0
+      setStatus(st, "● \(before / 1024) KB → \(after / 1024) KB")
+      NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: out)])
+    } else {
+      setStatus(st, "Compress failed", DANGER)
+    }
+    _ = r
   }
 
   // ---- QR Code ----

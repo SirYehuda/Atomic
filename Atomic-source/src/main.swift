@@ -954,6 +954,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let colorHex = NSTextField(labelWithString: "#------")
   let colorStatus = NSTextField(labelWithString: "No color picked yet")
   var colorBtn: NSButton!
+  // AI assistant
+  let aiStatus = NSTextField(labelWithString: "Ready")
+  var aiPrompt: NSTextView!
+  var aiResult: NSTextView!
+  var aiKeyField: NSSecureTextField!
+  var aiModelField: NSTextField!
+  var aiEndpointField: NSTextField!
+  var aiSendBtn: NSButton!
+  var aiTask: URLSessionDataTask?
   let typer = TextTyper(), scroller = AutoScroller(), awake = KeepAwake()
   let typerStatus = NSTextField(labelWithString: "Idle")
   var typerText: NSTextView!
@@ -1343,7 +1352,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     tabBar.translatesAutoresizingMaskIntoConstraints = false
     let specs: [(String, String)] = [("house", "Home"), ("record.circle", "Macro"), ("cursorarrow.click.2", "Auto Clicker"),
                                      ("keyboard", "Text Typer"), ("arrow.up.arrow.down", "Auto Scroller"), ("moon.fill", "Keep Awake"),
-                                     ("eyedropper", "Color Picker")]
+                                     ("eyedropper", "Color Picker"), ("sparkles", "AI Assistant")]
     var tbs: [TabButton] = []
     for (i, (sym, tip)) in specs.enumerated() {
       let b = TabButton(symbol: sym, tip: tip)
@@ -1409,7 +1418,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     case 3: p = buildTyperPage()
     case 4: p = buildScrollerPage()
     case 5: p = buildAwakePage()
-    default: p = buildColorPage()
+    case 6: p = buildColorPage()
+    default: p = buildAIPage()
     }
     p.translatesAutoresizingMaskIntoConstraints = false
     favPages[i] = p
@@ -1424,8 +1434,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
       pages = [p]
       return p
     }
-    if i <= 6 { return favoritePage(i) }
-    let toolIdx = i - 7
+    if i <= 7 { return favoritePage(i) }
+    let toolIdx = i - 8
     guard toolIdx >= 0, toolIdx < kit.tools.count else { return pageFor(0) }
     let p = kit.page(toolIdx)
     p.translatesAutoresizingMaskIntoConstraints = false
@@ -1433,7 +1443,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   func showTab(_ i: Int) {
-    let maxIdx = 6 + kit.tools.count
+    let maxIdx = 7 + kit.tools.count
     tab = max(0, min(maxIdx, i))
     let page = pageFor(tab)
     for b in pagesHost.subviews { b.removeFromSuperview() }
@@ -1456,11 +1466,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   func resizeForTab() {
     guard let w = window else { return }
-    let favHeights: [CGFloat] = [764, 812, 486, 482, 424, 372, 360]
+    let favHeights: [CGFloat] = [764, 812, 486, 482, 424, 372, 360, 690]
     let contentH: CGFloat
     if tab == 0 { contentH = 764 }
     else if tab < favHeights.count { contentH = favHeights[tab] }
-    else { contentH = kit.tools[min(tab - 7, kit.tools.count - 1)].height }
+    else { contentH = kit.tools[min(tab - 8, kit.tools.count - 1)].height }
     let top = w.frame.maxY
     w.setContentSize(NSSize(width: 468, height: contentH))
     var f = w.frame
@@ -2223,6 +2233,190 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
       self.window.makeKeyAndOrderFront(nil)
       NSApp.activate(ignoringOtherApps: true)
     }
+  }
+
+  // ---- AI Assistant page ----
+  func buildAIPage() -> NSStackView {
+    let title = label("AI Assistant", 15, .semibold, INK)
+    aiStatus.alignment = .right
+    let header = NSStackView(views: [title, NSView(), aiStatus])
+    header.orientation = .horizontal; header.alignment = .lastBaseline
+    let sub = label("Ask anything or turn clipboard text into answers. Works with OpenAI-compatible APIs; settings stay on this Mac.", 12, .regular, MUTED)
+    sub.maximumNumberOfLines = 2; sub.lineBreakMode = .byWordWrapping
+
+    let prompt = NSTextView(frame: NSRect(x: 0, y: 0, width: 380, height: 96))
+    prompt.isEditable = true; prompt.isRichText = false
+    prompt.isAutomaticQuoteSubstitutionEnabled = false; prompt.isAutomaticDashSubstitutionEnabled = false
+    prompt.isAutomaticSpellingCorrectionEnabled = false
+    prompt.font = .systemFont(ofSize: 12.5); prompt.textColor = INK; prompt.insertionPointColor = INK
+    prompt.drawsBackground = true; prompt.backgroundColor = NSColor(white: 1, alpha: 0.09)
+    prompt.wantsLayer = true; prompt.layer?.cornerRadius = 8; prompt.layer?.borderWidth = 1
+    prompt.layer?.borderColor = HAIR.cgColor; prompt.layer?.masksToBounds = true
+    prompt.textContainerInset = NSSize(width: 4, height: 6)
+    prompt.autoresizingMask = [.width]; prompt.isVerticallyResizable = true; prompt.isHorizontallyResizable = false
+    prompt.textContainer?.widthTracksTextView = true
+    aiPrompt = prompt
+    let promptScroll = NSScrollView()
+    promptScroll.translatesAutoresizingMaskIntoConstraints = false
+    promptScroll.hasVerticalScroller = true; promptScroll.drawsBackground = false; promptScroll.borderType = .noBorder
+    promptScroll.documentView = prompt
+    promptScroll.heightAnchor.constraint(equalToConstant: 96).isActive = true
+
+    let q1 = smallButton("Summarize", "doc.text", #selector(aiQuick(_:))); q1.tag = 0
+    let q2 = smallButton("Fix writing", "checkmark.seal", #selector(aiQuick(_:))); q2.tag = 1
+    let q3 = smallButton("Explain code", "chevron.left.forwardslash.chevron.right", #selector(aiQuick(_:))); q3.tag = 2
+    let quickRow = NSStackView(views: [q1, q2, q3])
+    quickRow.orientation = .horizontal; quickRow.spacing = 6; quickRow.distribution = .fillEqually
+
+    let result = NSTextView(frame: NSRect(x: 0, y: 0, width: 380, height: 150))
+    result.isEditable = false; result.isRichText = false
+    result.font = .systemFont(ofSize: 12.5); result.textColor = INK
+    result.drawsBackground = true; result.backgroundColor = NSColor(white: 1, alpha: 0.07)
+    result.wantsLayer = true; result.layer?.cornerRadius = 8; result.layer?.borderWidth = 1
+    result.layer?.borderColor = HAIR.cgColor; result.layer?.masksToBounds = true
+    result.textContainerInset = NSSize(width: 4, height: 6)
+    result.autoresizingMask = [.width]; result.isVerticallyResizable = true; result.isHorizontallyResizable = false
+    result.textContainer?.widthTracksTextView = true
+    aiResult = result
+    let resultScroll = NSScrollView()
+    resultScroll.translatesAutoresizingMaskIntoConstraints = false
+    resultScroll.hasVerticalScroller = true; resultScroll.drawsBackground = false; resultScroll.borderType = .noBorder
+    resultScroll.documentView = result
+    resultScroll.heightAnchor.constraint(equalToConstant: 150).isActive = true
+
+    let send = NSButton(title: "Send", target: self, action: #selector(aiSend))
+    send.bezelStyle = .rounded; setLarge(send); send.keyEquivalent = "\r"
+    send.font = .systemFont(ofSize: 14, weight: .semibold)
+    send.translatesAutoresizingMaskIntoConstraints = false
+    send.heightAnchor.constraint(equalToConstant: 34).isActive = true
+    aiSendBtn = send
+    let copy = btnSmall("Copy Answer", "doc.on.doc", #selector(aiCopy))
+    let btnRow = NSStackView(views: [send, copy])
+    btnRow.orientation = .horizontal; btnRow.spacing = 8; btnRow.distribution = .fillEqually
+    btnRow.heightAnchor.constraint(equalToConstant: 34).isActive = true
+
+    aiKeyField = NSSecureTextField(frame: .zero)
+    aiKeyField.placeholderString = "sk-… (saved locally)"
+    aiKeyField.font = .systemFont(ofSize: 12)
+    aiKeyField.stringValue = defaults.string(forKey: "aiKey") ?? ""
+    aiModelField = NSTextField(frame: .zero)
+    aiModelField.font = .systemFont(ofSize: 12)
+    aiModelField.stringValue = defaults.string(forKey: "aiModel") ?? "gpt-4o-mini"
+    aiEndpointField = NSTextField(frame: .zero)
+    aiEndpointField.font = .systemFont(ofSize: 12)
+    aiEndpointField.stringValue = defaults.string(forKey: "aiEndpoint") ?? "https://api.openai.com/v1/chat/completions"
+    func aiFieldRow(_ title: String, _ field: NSTextField) -> NSStackView {
+      let r = NSStackView(views: [label(title, 12.5, .medium, INK), NSView(), field])
+      r.orientation = .horizontal; r.alignment = .centerY; r.spacing = 8
+      return r
+    }
+    aiKeyField.translatesAutoresizingMaskIntoConstraints = false
+    aiKeyField.heightAnchor.constraint(equalToConstant: 24).isActive = true
+    aiModelField.translatesAutoresizingMaskIntoConstraints = false
+    aiModelField.heightAnchor.constraint(equalToConstant: 24).isActive = true
+    aiEndpointField.translatesAutoresizingMaskIntoConstraints = false
+    aiEndpointField.heightAnchor.constraint(equalToConstant: 24).isActive = true
+    aiKeyField.widthAnchor.constraint(equalToConstant: 220).isActive = true
+    aiModelField.widthAnchor.constraint(equalToConstant: 220).isActive = true
+    aiEndpointField.widthAnchor.constraint(equalToConstant: 220).isActive = true
+    let keyRow = aiFieldRow("API key", aiKeyField)
+    let modelRow = aiFieldRow("Model", aiModelField)
+    let endRow = aiFieldRow("Endpoint", aiEndpointField)
+    let settingsInner = NSStackView(views: [keyRow, modelRow, endRow])
+    settingsInner.orientation = .vertical; settingsInner.alignment = .leading; settingsInner.spacing = 8
+    for v in [keyRow, modelRow, endRow] as [NSView] { v.widthAnchor.constraint(equalTo: settingsInner.widthAnchor).isActive = true }
+    let settingsCard = card(settingsInner, inset: 12)
+
+    let inner = NSStackView(views: [header, sub, promptScroll, quickRow, btnRow, resultScroll, settingsCard])
+    inner.orientation = .vertical; inner.alignment = .leading; inner.spacing = 10
+    for v in [header, sub, promptScroll, quickRow, btnRow, resultScroll, settingsCard] as [NSView] {
+      v.widthAnchor.constraint(equalTo: inner.widthAnchor).isActive = true
+    }
+    let page = NSStackView(views: [inner])
+    page.orientation = .vertical; page.alignment = .leading; page.spacing = 8
+    inner.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true
+    return page
+  }
+  func btnSmall(_ title: String, _ symbol: String, _ action: Selector) -> NSButton {
+    let b = NSButton(title: title, target: self, action: action)
+    b.bezelStyle = .rounded; setLarge(b)
+    b.image = sfImage(symbol, 11, .medium); b.imagePosition = .imageLeading
+    b.font = .systemFont(ofSize: 12.5)
+    return b
+  }
+  @objc func aiQuick(_ sender: NSButton) {
+    let clip = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    guard !clip.isEmpty else {
+      aiStatus.attributedStringValue = NSAttributedString(string: "Clipboard has no text", attributes: [
+        .font: mono(11.5, .semibold), .foregroundColor: NSColor.systemOrange])
+      return
+    }
+    let prefixes = ["Summarize this clearly:\n\n", "Fix the grammar and spelling, keep the meaning:\n\n", "Explain this code simply:\n\n"]
+    let prefix = prefixes[max(0, min(prefixes.count - 1, sender.tag))]
+    aiPrompt?.string = prefix + clip
+    aiStatus.attributedStringValue = NSAttributedString(string: "Filled — press Send", attributes: [
+      .font: mono(11.5, .semibold), .foregroundColor: MUTED])
+  }
+  @objc func aiCopy() {
+    let t = aiResult?.string ?? ""
+    guard !t.isEmpty else { NSSound.beep(); return }
+    NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string)
+    aiStatus.attributedStringValue = NSAttributedString(string: "● Copied", attributes: [
+      .font: mono(11.5, .semibold), .foregroundColor: ACCENT])
+  }
+  @objc func aiSend() {
+    guard aiTask == nil, let promptView = aiPrompt, let resultView = aiResult else { return }
+    let prompt = promptView.string.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !prompt.isEmpty else { NSSound.beep(); return }
+    let key = aiKeyField?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let model = (aiModelField?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty ? "gpt-4o-mini" : aiModelField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+    let endpoint = (aiEndpointField?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty ? "https://api.openai.com/v1/chat/completions" : aiEndpointField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let url = URL(string: endpoint), url.scheme != nil else {
+      aiStatus.attributedStringValue = NSAttributedString(string: "Invalid endpoint", attributes: [
+        .font: mono(11.5, .semibold), .foregroundColor: DANGER]); return
+    }
+    defaults.set(key, forKey: "aiKey"); defaults.set(model, forKey: "aiModel"); defaults.set(endpoint, forKey: "aiEndpoint")
+    var req = URLRequest(url: url)
+    req.httpMethod = "POST"
+    req.timeoutInterval = 90
+    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    if !key.isEmpty { req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+    let body: [String: Any] = ["model": model, "messages": [["role": "user", "content": prompt]]]
+    guard let data = try? JSONSerialization.data(withJSONObject: body) else { return }
+    req.httpBody = data
+    aiSendBtn?.isEnabled = false
+    aiStatus.attributedStringValue = NSAttributedString(string: "Thinking…", attributes: [
+      .font: mono(11.5, .semibold), .foregroundColor: ACCENT])
+    aiTask = URLSession.shared.dataTask(with: req) { [weak self] d, resp, err in
+      DispatchQueue.main.async {
+        guard let self else { return }
+        self.aiTask = nil; self.aiSendBtn?.isEnabled = true
+        if let err {
+          self.aiStatus.attributedStringValue = NSAttributedString(string: "Error: \(err.localizedDescription)", attributes: [
+            .font: mono(11.5, .semibold), .foregroundColor: DANGER]); return
+        }
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard let d, let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else {
+          self.aiStatus.attributedStringValue = NSAttributedString(string: "Bad response", attributes: [
+            .font: mono(11.5, .semibold), .foregroundColor: DANGER]); return
+        }
+        if let errObj = obj["error"] as? [String: Any], let msg = errObj["message"] as? String {
+          self.aiStatus.attributedStringValue = NSAttributedString(string: "Error: \(msg)", attributes: [
+            .font: mono(11.5, .semibold), .foregroundColor: DANGER]); return
+        }
+        guard code >= 200 && code < 300,
+              let choices = obj["choices"] as? [[String: Any]],
+              let msg = choices.first?["message"] as? [String: Any],
+              let content = msg["content"] as? String else {
+          self.aiStatus.attributedStringValue = NSAttributedString(string: "Unexpected reply (HTTP \(code))", attributes: [
+            .font: mono(11.5, .semibold), .foregroundColor: DANGER]); return
+        }
+        self.aiResult?.string = content
+        self.aiStatus.attributedStringValue = NSAttributedString(string: "● Answer ready", attributes: [
+          .font: mono(11.5, .semibold), .foregroundColor: ACCENT])
+      }
+    }
+    aiTask?.resume()
   }
 
   @objc func showColor() {
