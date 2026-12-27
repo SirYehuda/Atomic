@@ -122,12 +122,12 @@ final class ToolKit: NSObject {
     actionMap[ObjectIdentifier(b)] = action
     return b
   }
-  func field(_ key: String, _ value: String = "", mono: Bool = false) -> NSTextField {
+  func field(_ key: String, _ value: String = "", mono: Bool = false, width: CGFloat = 70) -> NSTextField {
     let f = NSTextField(frame: .zero)
     f.stringValue = value
     f.font = mono ? .monospacedDigitSystemFont(ofSize: 12.5, weight: .regular) : .systemFont(ofSize: 12.5)
     f.translatesAutoresizingMaskIntoConstraints = false
-    f.widthAnchor.constraint(equalToConstant: 70).isActive = true
+    f.widthAnchor.constraint(equalToConstant: width).isActive = true
     f.alignment = .right
     ui[key] = f
     return f
@@ -282,7 +282,7 @@ final class ToolKit: NSObject {
     pageCache[def.id] = p
     return p
   }
-  func navIndex(forToolIndex i: Int) -> Int { i + 1 }
+  func navIndex(forToolIndex i: Int) -> Int { i + 7 }
 
   private let unitDefs: [String: [String: Double]] = [
   "Length": ["m": 1, "km": 1000, "cm": 0.01, "mm": 0.001, "mile": 1609.344, "foot": 0.3048, "inch": 0.0254],
@@ -363,11 +363,12 @@ final class ToolKit: NSObject {
   @objc func homeSearchChanged() { rebuildHomeList() }
 
   func refreshHome() {
+    guard homeCache != nil else { return }
     let trusted = AXIsProcessTrusted()
     homePermDesc.stringValue = trusted
       ? "Granted. Atomic can record, play macros, auto-click and snap windows."
       : "Needed. Allow Atomic in System Settings › Privacy & Security › Accessibility."
-    homePermBtn.isHidden = trusted
+    homePermBtn?.isHidden = trusted
     if let c = ui["home.perm"] as? Card { c.isHidden = trusted }
   }
 
@@ -453,6 +454,7 @@ final class ToolKit: NSObject {
 
   func buildVolume() -> NSStackView {
     let st = status("Ready")
+    ui["vol.status"] = st
     let slider = NSSlider(value: 50, minValue: 0, maxValue: 100, target: self, action: #selector(volumeChanged(_:)))
     let out = runOut("/usr/bin/osascript", ["-e", "output volume of (get volume settings)"])
     if let v = Double(out) { slider.doubleValue = v }
@@ -464,9 +466,7 @@ final class ToolKit: NSObject {
     let v = Int(s.doubleValue.rounded())
     osascript("set volume output volume \(v)")
     if let l = ui["vol.status"] as? NSTextField { setStatus(l, "● Volume \(v)%") }
-    setStatusIfFound("Volume", "● Volume \(v)%")
   }
-  func setStatusIfFound(_ key: String, _ t: String) { if let l = ui["st.\(key)"] as? NSTextField { setStatus(l, t) } }
 
   func buildSleepDisplay() -> NSStackView {
     let st = status("Ready")
@@ -1089,11 +1089,81 @@ extension ToolKit {
     guard let e = ui["calc.expr"] as? NSTextField, let r = ui["calc.res"] as? NSTextField else { return }
     let s = e.stringValue.trimmingCharacters(in: .whitespaces)
     guard !s.isEmpty else { return }
-    let expr = NSExpression(format: s)
-    if let v = expr.expressionValue(with: nil, context: nil) as? NSNumber {
-      r.stringValue = String(format: "%g", v.doubleValue)
+    if let v = calcEval(s) {
+      r.stringValue = String(format: "%g", v)
       setStatus(st, "● Result")
     } else { setStatus(st, "Could not evaluate", DANGER) }
+  }
+  /// Safe recursive-descent evaluator (NSExpression(format:) raises on bad input).
+  final class CalcEval {
+    let s: [Character]
+    var i = 0
+    init(_ input: String) { s = Array(input.lowercased().filter { !$0.isWhitespace }) }
+    func peek() -> Character? { i < s.count ? s[i] : nil }
+    func expr() -> Double? {
+      guard var v = term() else { return nil }
+      while let c = peek(), c == "+" || c == "-" {
+        i += 1; guard let r = term() else { return nil }
+        v = c == "+" ? v + r : v - r
+      }
+      return v
+    }
+    func term() -> Double? {
+      guard var v = unary() else { return nil }
+      while let c = peek(), c == "*" || c == "/" || c == "%" {
+        i += 1; guard let r = unary() else { return nil }
+        if c == "*" { v *= r }
+        else if c == "/" { if r == 0 { return nil }; v /= r }
+        else { if r == 0 { return nil }; v = v.truncatingRemainder(dividingBy: r) }
+      }
+      return v
+    }
+    func unary() -> Double? {
+      if let c = peek(), c == "-" { i += 1; guard let v = unary() else { return nil }; return -v }
+      if let c = peek(), c == "+" { i += 1; return unary() }
+      return power()
+    }
+    func power() -> Double? {
+      guard let base = primary() else { return nil }
+      if peek() == "^" { i += 1; guard let e = unary() else { return nil }; return pow(base, e) }
+      return base
+    }
+    func primary() -> Double? {
+      guard let c = peek() else { return nil }
+      if c == "(" {
+        i += 1; guard let v = expr() else { return nil }
+        guard peek() == ")" else { return nil }; i += 1; return v
+      }
+      if c.isLetter {
+        var name = ""
+        while let ch = peek(), ch.isLetter { name.append(ch); i += 1 }
+        if peek() == "(" {
+          i += 1; guard let arg = expr() else { return nil }
+          guard peek() == ")" else { return nil }; i += 1
+          switch name {
+          case "sqrt": return arg >= 0 ? arg.squareRoot() : nil
+          case "abs": return abs(arg)
+          case "sin": return sin(arg)
+          case "cos": return cos(arg)
+          case "tan": return tan(arg)
+          case "log": return arg > 0 ? log10(arg) : nil
+          case "ln": return arg > 0 ? log(arg) : nil
+          case "exp": return exp(arg)
+          default: return nil
+          }
+        }
+        if name == "pi" { return Double.pi }
+        return nil
+      }
+      var num = ""
+      while let ch = peek(), ch.isNumber || ch == "." { num.append(ch); i += 1 }
+      return Double(num)
+    }
+  }
+  func calcEval(_ input: String) -> Double? {
+    let e = CalcEval(input)
+    guard let v = e.expr(), e.i == e.s.count, v.isFinite else { return nil }
+    return v
   }
 
   // ---- Unit Converter ----
@@ -1106,7 +1176,7 @@ extension ToolKit {
     let to = NSPopUpButton(frame: .zero, pullsDown: false)
     from.target = self; from.action = #selector(unitCalc)
     to.target = self; to.action = #selector(unitCalc)
-    let val = field("unit.val", "1", mono: true); val.widthAnchor.constraint(equalToConstant: 100).isActive = true
+    let val = field("unit.val", "1", mono: true, width: 100)
     val.alignment = .left; val.target = self; val.action = #selector(unitCalc)
     let res = lbl("—", 22, .bold, INK)
     res.font = .monospacedDigitSystemFont(ofSize: 22, weight: .bold)
@@ -1269,20 +1339,23 @@ extension ToolKit {
   func cdToggle(_ st: NSTextField) {
     let running = (ui["cd.running"] as? Bool) ?? false
     if running {
+      let left = max(0, (ui["cd.end"] as? Date ?? Date()).timeIntervalSinceNow)
+      ui["cd.pausedLeft"] = left
       ui["cd.running"] = false
       (ui["cd.btn"] as? NSButton)?.title = "Start"
       setStatus(st, "Paused")
       return
     }
-    let m = Int((ui["cd.m"] as? NSTextField)?.stringValue ?? "0") ?? 0
-    let s = Int((ui["cd.s"] as? NSTextField)?.stringValue ?? "0") ?? 0
-    let total = Double(max(0, m * 60 + s))
-    guard total > 0 else { NSSound.beep(); return }
-    let remaining = ui["cd.end"] as? Date ?? Date().addingTimeInterval(total)
-    _ = remaining
-    if ui["cd.pausedLeft"] == nil || (ui["cd.end"] as? Date ?? Date()) <= Date() {
-      ui["cd.end"] = Date().addingTimeInterval(total)
+    var left = 0.0
+    if let p = ui["cd.pausedLeft"] as? Double, p > 0 {
+      left = p
+    } else {
+      let m = Int((ui["cd.m"] as? NSTextField)?.stringValue ?? "0") ?? 0
+      let s = Int((ui["cd.s"] as? NSTextField)?.stringValue ?? "0") ?? 0
+      left = Double(max(0, m * 60 + s))
     }
+    guard left > 0 else { NSSound.beep(); return }
+    ui["cd.end"] = Date().addingTimeInterval(left)
     ui["cd.pausedLeft"] = nil
     ui["cd.running"] = true
     (ui["cd.btn"] as? NSButton)?.title = "Stop"
@@ -1291,6 +1364,7 @@ extension ToolKit {
   func cdReset(_ st: NSTextField) {
     ui["cd.running"] = false
     ui["cd.end"] = nil
+    ui["cd.pausedLeft"] = nil
     let m = Int((ui["cd.m"] as? NSTextField)?.stringValue ?? "0") ?? 0
     let s = Int((ui["cd.s"] as? NSTextField)?.stringValue ?? "0") ?? 0
     (ui["cd.label"] as? NSTextField)?.stringValue = String(format: "%02d:%02d", m, s)
@@ -1358,8 +1432,10 @@ extension ToolKit {
   func pomReset() {
     ui["pom.running"] = false; ui["pom.isBreak"] = false; ui["pom.end"] = nil; ui["pom.cycles"] = 0
     (ui["pom.btn"] as? NSButton)?.title = "Start"
+    let mins = [15, 25, 45, 50][max(0, min(3, (ui["pom.work"] as? NSPopUpButton)?.indexOfSelectedItem ?? 1))]
     (ui["pom.phase"] as? NSTextField)?.stringValue = "Focus"
-    (ui["pom.label"] as? NSTextField)?.stringValue = "25:00"
+    (ui["pom.phase"] as? NSTextField)?.textColor = ACCENT
+    (ui["pom.label"] as? NSTextField)?.stringValue = String(format: "%02d:00", mins)
   }
   func pomTick(_ st: NSTextField) {
     guard let label = ui["pom.label"] as? NSTextField else { return }
@@ -1625,13 +1701,17 @@ extension ToolKit {
     var winRef: CFTypeRef?
     guard AXUIElementCopyAttributeValue(ax, kAXFocusedWindowAttribute as CFString, &winRef) == .success,
           let w = winRef else { setStatus(st, "No focused window", DANGER); return }
-    let win = w as! AXUIElement
+    guard CFGetTypeID(w) == AXUIElementGetTypeID() else { setStatus(st, "No focused window", DANGER); return }
+    let win = unsafeBitCast(w, to: AXUIElement.self)
     var sizeRef: CFTypeRef?
     AXUIElementCopyAttributeValue(win, kAXSizeAttribute as CFString, &sizeRef)
     var curSize = CGSize(width: 800, height: 600)
-    if let s = sizeRef { AXValueGetValue(s as! AXValue, .cgSize, &curSize) }
-    let screen = NSScreen.main ?? NSScreen.screens[0]
-    let vf = screen.visibleFrame, H = screen.frame.height
+    if let s = sizeRef, CFGetTypeID(s) == AXValueGetTypeID() {
+      AXValueGetValue(unsafeBitCast(s, to: AXValue.self), .cgSize, &curSize)
+    }
+    guard let mainScreen = NSScreen.screens.first else { setStatus(st, "No display", DANGER); return }
+    let screen = NSScreen.main ?? mainScreen
+    let vf = screen.visibleFrame, H = mainScreen.frame.height
     let target: NSRect
     switch mode {
     case 0: target = NSRect(x: vf.minX, y: vf.minY, width: vf.width / 2, height: vf.height)
@@ -1694,7 +1774,7 @@ extension ToolKit {
   // ---- Color Converter ----
   func buildColorConv() -> NSStackView {
     let st = status("Ready")
-    let hex = field("cc.hex", "#7C5CFF"); hex.widthAnchor.constraint(equalToConstant: 110).isActive = true
+    let hex = field("cc.hex", "#7C5CFF", width: 110)
     hex.alignment = .left
     let r = field("cc.r", "124"), g = field("cc.g", "92"), b = field("cc.b", "255")
     let swatch = NSView()

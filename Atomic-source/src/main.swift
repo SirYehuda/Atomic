@@ -193,6 +193,7 @@ final class Recorder {
   private var down = Set<Int64>()               // key codes pressed during the recording
   private var steps: [Step] = []
   var ignore: () -> [CGRect] = { [] }           // Atomic's own window and menu-bar icon, CG coordinates
+  var isHotkey: (CGEvent) -> Bool = { _ in false } // global shortcuts must not be recorded
 
   var isRecording: Bool { tap != nil }
   var elapsed: Double { Double(DispatchTime.now().uptimeNanoseconds - start) / 1e9 }
@@ -226,6 +227,7 @@ final class Recorder {
     let code = e.getIntegerValueField(.keyboardEventKeycode)
     switch type {
     case .keyDown, .keyUp:
+      if isHotkey(e) { return }
       if (code == Int64(kVK_ANSI_R) || code == Int64(kVK_ANSI_P)) && e.flags.isSuperset(of: HOTKEY_MODS) { return }
       if type == .keyDown { down.insert(code) }
       else if !down.contains(code) { return }   // a key already held when recording began
@@ -673,30 +675,46 @@ final class KeepAwake {
 
 // MARK: - Hotkeys (Carbon: global, no extra permission, never leak into apps)
 
+/// Convert Carbon modifier bits to CGEventFlags for matching recorded key events.
+func cgFlags(_ mods: UInt32) -> CGEventFlags {
+  var f: CGEventFlags = []
+  if mods & UInt32(cmdKey) != 0 { f.insert(.maskCommand) }
+  if mods & UInt32(shiftKey) != 0 { f.insert(.maskShift) }
+  if mods & UInt32(optionKey) != 0 { f.insert(.maskAlternate) }
+  if mods & UInt32(controlKey) != 0 { f.insert(.maskControl) }
+  return f
+}
+
 final class Hotkeys {
-  private var refs: [EventHotKeyRef?] = []
+  private static var handlerInstalled = false
   static var actions: [UInt32: () -> Void] = [:]
+
+  /// Install the Carbon hotkey event handler once. Without this no global
+  /// shortcut ever fires — the handler is what dispatches to `actions`.
+  static func ensureHandler() {
+    guard !handlerInstalled else { return }
+    handlerInstalled = true
+    var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+    InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+      var hk = EventHotKeyID()
+      GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                        nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
+      Hotkeys.actions[hk.id]?()
+      return noErr
+    }, 1, &spec, nil, nil)
+  }
 
   func register(_ key: Int, id: UInt32, _ action: @escaping () -> Void) {
     Hotkeys.actions[id] = action
-    if refs.isEmpty {
-      var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-      InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
-        var hk = EventHotKeyID()
-        GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
-                          nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
-        Hotkeys.actions[hk.id]?()
-        return noErr
-      }, 1, &spec, nil, nil)
-    }
+    Hotkeys.ensureHandler()
     var ref: EventHotKeyRef?
     RegisterEventHotKey(UInt32(key), UInt32(controlKey | optionKey | shiftKey),
                         EventHotKeyID(signature: OSType(0x41544D43), id: id), GetApplicationEventTarget(), 0, &ref)
-    refs.append(ref)
   }
 
   /// Register a ⌃⌥⇧ hotkey without keeping it in `refs` (caller unregisters it).
   static func direct(_ key: Int, id: UInt32, _ action: @escaping () -> Void) -> EventHotKeyRef? {
+    ensureHandler()
     actions[id] = action
     var ref: EventHotKeyRef?
     RegisterEventHotKey(UInt32(key), UInt32(controlKey | optionKey | shiftKey),
@@ -1059,6 +1077,28 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     setupHotkey("awake", id: 7, defaultKey: kVK_ANSI_W) { [weak self] in self?.toggleAwake() }
     setupHotkey("color", id: 9, defaultKey: kVK_ANSI_V) { [weak self] in self?.pickColor() }
     setupClickerHotkey()
+    // Ignore every configured global shortcut while recording, not just R and P.
+    recorder.isHotkey = { [weak self] e in
+      guard let self else { return false }
+      let code = e.getIntegerValueField(.keyboardEventKeycode)
+      if (code == Int64(kVK_ANSI_R) || code == Int64(kVK_ANSI_P)) && e.flags.isSuperset(of: HOTKEY_MODS) { return true }
+      let pairs: [(UInt32, UInt32)] = [
+        (self.hkKey("record", kVK_ANSI_R), self.hkMods("record")),
+        (self.hkKey("play", kVK_ANSI_P), self.hkMods("play")),
+        (self.hkKey("pause", kVK_ANSI_S), self.hkMods("pause")),
+        (self.hkKey("typer", kVK_ANSI_T), self.hkMods("typer")),
+        (self.hkKey("scroller", kVK_ANSI_G), self.hkMods("scroller")),
+        (self.hkKey("awake", kVK_ANSI_W), self.hkMods("awake")),
+        (self.hkKey("color", kVK_ANSI_V), self.hkMods("color")),
+        (self.clickerHotKey, self.clickerHotMods)
+      ]
+      let mask: CGEventFlags = [.maskCommand, .maskShift, .maskAlternate, .maskControl]
+      for (k, m) in pairs where k != 0 && code == Int64(k) {
+        if e.flags.intersection(mask) == cgFlags(m) { return true }
+      }
+      for d in self.macroDigitKeys where code == Int64(d) && e.flags.isSuperset(of: HOTKEY_MODS) { return true }
+      return false
+    }
     // Keep /var/folders screenshot temp leftovers in check: clean them now and every 30 minutes.
     let cleanShots = {
       let fm = FileManager.default
@@ -1356,6 +1396,26 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   @objc func tabClicked(_ sender: NSButton) { showTab(sender.tag) }
 
+  var favPages: [Int: NSStackView] = [:]
+
+  /// Tabs 1–6 are the built-in tools from main.swift (macro, clicker, typer,
+  /// scroller, awake, color). Tools from ToolKit start at tab 7.
+  func favoritePage(_ i: Int) -> NSStackView {
+    if let p = favPages[i] { return p }
+    let p: NSStackView
+    switch i {
+    case 1: p = buildMacroPage()
+    case 2: p = buildClickerPage()
+    case 3: p = buildTyperPage()
+    case 4: p = buildScrollerPage()
+    case 5: p = buildAwakePage()
+    default: p = buildColorPage()
+    }
+    p.translatesAutoresizingMaskIntoConstraints = false
+    favPages[i] = p
+    return p
+  }
+
   func pageFor(_ i: Int) -> NSStackView {
     if i == 0 {
       if let p = pages.first { return p }
@@ -1364,21 +1424,16 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
       pages = [p]
       return p
     }
-    while pages.count <= i {
-      let idx = pages.count
-      if idx == 0 { _ = pageFor(0); continue }
-      let toolIdx = idx - 1
-      if toolIdx < kit.tools.count {
-        let p = kit.page(toolIdx)
-        p.translatesAutoresizingMaskIntoConstraints = false
-        pages.append(p)
-      } else { break }
-    }
-    return pages[i]
+    if i <= 6 { return favoritePage(i) }
+    let toolIdx = i - 7
+    guard toolIdx >= 0, toolIdx < kit.tools.count else { return pageFor(0) }
+    let p = kit.page(toolIdx)
+    p.translatesAutoresizingMaskIntoConstraints = false
+    return p
   }
 
   func showTab(_ i: Int) {
-    let maxIdx = kit.tools.count
+    let maxIdx = 6 + kit.tools.count
     tab = max(0, min(maxIdx, i))
     let page = pageFor(tab)
     for b in pagesHost.subviews { b.removeFromSuperview() }
@@ -1405,7 +1460,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let contentH: CGFloat
     if tab == 0 { contentH = 764 }
     else if tab < favHeights.count { contentH = favHeights[tab] }
-    else { contentH = kit.tools[min(tab - 1, kit.tools.count - 1)].height }
+    else { contentH = kit.tools[min(tab - 7, kit.tools.count - 1)].height }
     let top = w.frame.maxY
     w.setContentSize(NSSize(width: 468, height: contentH))
     var f = w.frame
@@ -1670,6 +1725,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func setupHotkey(_ name: String, id: UInt32, defaultKey: Int, action: @escaping () -> Void) {
     if let r = hkRefs[name] { UnregisterEventHotKey(r); hkRefs[name] = nil }
     Hotkeys.actions[id] = action
+    Hotkeys.ensureHandler()
     let key = hkKey(name, defaultKey), mods = hkMods(name)
     guard key != 0 || mods != 0 else { return }
     var ref: EventHotKeyRef?
@@ -1699,6 +1755,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func setupClickerHotkey() {
     if let r = clickerRef { UnregisterEventHotKey(r); clickerRef = nil }
     Hotkeys.actions[4] = { [weak self] in self?.toggleClicker() }
+    Hotkeys.ensureHandler()
     let key = clickerHotKey, mods = clickerHotMods
     guard key != 0 || mods != 0 else { return }
     var ref: EventHotKeyRef?
@@ -1720,6 +1777,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
   @objc func toggleClicker() {
     if clicker.isRunning { clicker.stop(); return }
+    if recorder.isRecording || player.isPlaying || countdown > 0 { return }
     if window != nil { clickerSettingsChanged() }
     if !AXIsProcessTrusted() { NSSound.beep(); return }
     clicker.start(lockPosition: clickerLockPos, right: clickerRight, delayMs: clickerDelayMs)
@@ -1742,7 +1800,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     clickerDelay.isEnabled = !running
     clickerLock.isEnabled = !running
     clickerHotBtn.isEnabled = !running
-    window?.ignoresMouseEvents = running
+    window?.ignoresMouseEvents = running || player.isPlaying || countdown > 0
   }
 
   // ---- Text Typer page ----
@@ -1840,6 +1898,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
   @objc func toggleTyper() {
     if typer.isRunning { typer.stop(); return }
+    if recorder.isRecording || player.isPlaying || countdown > 0 { return }
     typerSettingsChanged()
     let text = typerText.string
     guard !text.isEmpty else { NSSound.beep(); return }
@@ -1965,6 +2024,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
   @objc func toggleScroller() {
     if scroller.isRunning { scroller.stop(); return }
+    if recorder.isRecording || player.isPlaying || countdown > 0 { return }
     scrollerSettingsChanged()
     if !AXIsProcessTrusted() { NSSound.beep(); return }
     let up = scrollerUp, interval = scrollerIntervalMs, amount = Int32(scrollerAmountPx)
@@ -2127,22 +2187,29 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     return page
   }
 
+  /// Sample the pixel under a global CG point (top-left origin), across displays
+  /// and at the display's backing scale (Retina), not in 1x point coordinates.
   func colorAt(_ p: CGPoint) -> NSColor {
-    guard let img = CGDisplayCreateImage(CGMainDisplayID()),
-          let crop = img.cropping(to: CGRect(x: p.x, y: p.y, width: 1, height: 1)) else { return .black }
+    var disp = CGMainDisplayID(), count: UInt32 = 0
+    CGGetDisplaysWithPoint(p, 1, &disp, &count)
+    if count == 0 { disp = CGMainDisplayID() }
+    let bounds = CGDisplayBounds(disp)
+    guard let img = CGDisplayCreateImage(disp) else { return .black }
+    let scale = bounds.width > 0 ? CGFloat(img.width) / bounds.width : 1
+    let px = max(0, min(CGFloat(img.width) - 1, (p.x - bounds.minX) * scale))
+    let py = max(0, min(CGFloat(img.height) - 1, (p.y - bounds.minY) * scale))
+    guard let crop = img.cropping(to: CGRect(x: floor(px), y: floor(py), width: 1, height: 1)) else { return .black }
     let rep = NSBitmapImageRep(cgImage: crop)
     return rep.colorAt(x: 0, y: 0) ?? .black
   }
   @objc func pickColor() {
+    if recorder.isRecording || player.isPlaying || countdown > 0 { return }
     colorStatus.attributedStringValue = NSAttributedString(string: "Picking in 3…", attributes: [
       .font: mono(11.5, .semibold), .foregroundColor: ACCENT])
     if NSApp.isActive { NSApp.hide(nil) }
     DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in
       guard let self else { return }
-      let loc = NSEvent.mouseLocation
-      let h = NSScreen.screens.first?.frame.height ?? 0
-      let pt = CGPoint(x: max(0, min(loc.x, (NSScreen.screens.first?.frame.width ?? 1440) - 1)),
-                       y: max(0, min(h - loc.y, h - 1)))
+      let pt = CGEvent(source: nil)?.location ?? .zero
       let c = self.colorAt(pt).usingColorSpace(.sRGB) ?? .black
       let r = Int(round(c.redComponent * 255)), g = Int(round(c.greenComponent * 255)), b = Int(round(c.blueComponent * 255))
       let hex = String(format: "#%02X%02X%02X", r, g, b)
@@ -2599,7 +2666,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let recording = recorder.isRecording, playing = player.isPlaying, counting = countdown > 0
     let busy = recording || playing || counting
     let trusted = AXIsProcessTrusted()
-    if let w = window { w.ignoresMouseEvents = playing || counting }
+    if let w = window { w.ignoresMouseEvents = playing || counting || clicker.isRunning }
 
     recBtn.image = icon(recording ? "stop.fill" : "record.circle", recording ? 28 : 34)
     recBtn.fill = DANGER
