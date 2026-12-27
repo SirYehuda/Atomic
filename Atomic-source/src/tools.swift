@@ -270,7 +270,32 @@ final class ToolKit: NSObject {
       ToolDef(id: "screenshot", name: "Screenshot", symbol: "camera.viewfinder", desc: "Capture a region, window or the whole screen to clipboard or Desktop.", group: "Utilities", height: 430, build: buildScreenshot),
       ToolDef(id: "imagetool", name: "Image Compress", symbol: "photo.on.rectangle.angled", desc: "Compress or resize an image to JPEG with sips.", group: "Utilities", height: 450, build: buildImageTool),
       ToolDef(id: "qr", name: "QR Code", symbol: "qrcode", desc: "Turn text or a link into a QR code.", group: "Utilities", height: 540, build: buildQR),
-      ToolDef(id: "colorconv", name: "Color Converter", symbol: "paintpalette", desc: "Convert between HEX and RGB values.", group: "Utilities", height: 440, build: buildColorConv)
+      ToolDef(id: "colorconv", name: "Color Converter", symbol: "paintpalette", desc: "Convert between HEX and RGB values.", group: "Utilities", height: 440, build: buildColorConv),
+      ToolDef(id: "sysinfo", name: "System Info", symbol: "desktopcomputer", desc: "macOS version, chip, memory and host name.", group: "System", height: 430, build: buildSysInfo),
+      ToolDef(id: "displayinfo", name: "Display Info", symbol: "display.2", desc: "Connected displays and resolutions.", group: "Monitors", height: 400, build: buildDisplayInfo),
+      ToolDef(id: "bhealth", name: "Battery Health", symbol: "battery.100.bolt", desc: "Cycle count, condition and capacity.", group: "Monitors", height: 420, build: buildBatteryHealth),
+      ToolDef(id: "wifi", name: "Wi-Fi Details", symbol: "wifi.circle", desc: "Current Wi-Fi network and IP.", group: "Monitors", height: 400, build: buildWiFi),
+      ToolDef(id: "dns", name: "DNS Lookup", symbol: "magnifyingglass.circle", desc: "Resolve a domain with dig.", group: "Monitors", height: 470, build: buildDNS),
+      ToolDef(id: "ping", name: "Ping", symbol: "waveform.path.ecg", desc: "Ping a host four times.", group: "Monitors", height: 470, build: buildPing),
+      ToolDef(id: "emptytrash", name: "Empty Trash", symbol: "trash", desc: "Permanently remove everything in the Trash.", group: "System", height: 350, build: buildEmptyTrash),
+      ToolDef(id: "hiddenfiles", name: "Hidden Files", symbol: "eye.slash", desc: "Show or hide macOS dotfiles in Finder.", group: "System", height: 350, build: buildHiddenFiles),
+      ToolDef(id: "ejectdisks", name: "Eject Disks", symbol: "eject", desc: "Eject every ejectable volume.", group: "System", height: 350, build: buildEjectDisks),
+      ToolDef(id: "worldclock", name: "World Clock", symbol: "globe", desc: "Local time in major cities.", group: "Timers", height: 450, build: buildWorldClock),
+      ToolDef(id: "trimtext", name: "Trim Text", symbol: "scissors", desc: "Trim spaces on every line.", group: "Text", height: 520, build: buildTrimText),
+      ToolDef(id: "sortlines", name: "Sort Lines", symbol: "arrow.up.arrow.down.circle", desc: "Sort lines alphabetically.", group: "Text", height: 520, build: buildSortLines),
+      ToolDef(id: "dedupe", name: "Remove Duplicate Lines", symbol: "minus.circle", desc: "Delete repeated lines.", group: "Text", height: 520, build: buildDedupe),
+      ToolDef(id: "numlines", name: "Number Lines", symbol: "list.number", desc: "Prefix every line with a number.", group: "Text", height: 520, build: buildNumberLines),
+      ToolDef(id: "findreplace", name: "Find & Replace", symbol: "arrow.left.arrow.right.circle", desc: "Replace text in a box.", group: "Text", height: 540, build: buildFindReplace),
+      ToolDef(id: "urlcodec", name: "URL Encode / Decode", symbol: "link.circle", desc: "Percent-encode or decode text.", group: "Text", height: 480, build: buildURLCodec),
+      ToolDef(id: "entities", name: "HTML Entities", symbol: "chevron.left.forwardslash.chevron.right", desc: "Escape or unescape HTML entities.", group: "Text", height: 480, build: buildEntities),
+      ToolDef(id: "slugify", name: "Slugify", symbol: "link", desc: "Make a URL-friendly slug.", group: "Text", height: 480, build: buildSlugify),
+      ToolDef(id: "md2html", name: "Markdown to HTML", symbol: "chevron.left.forwardslash.chevron.right.circle", desc: "Convert basic Markdown to HTML.", group: "Text", height: 580, build: buildMD2HTML),
+      ToolDef(id: "csvjson", name: "CSV to JSON", symbol: "tablecells", desc: "Convert simple CSV to JSON.", group: "Text", height: 560, build: buildCSVJSON),
+      ToolDef(id: "regex", name: "Regex Tester", symbol: "asterisk.circle", desc: "Test a regular expression.", group: "Text", height: 520, build: buildRegex),
+      ToolDef(id: "timestamp", name: "Timestamp Converter", symbol: "clock.arrow.circlepath", desc: "Convert Unix timestamps to dates.", group: "Utilities", height: 420, build: buildTimestamp),
+      ToolDef(id: "contrast", name: "Contrast Checker", symbol: "circle.lefthalf.filled", desc: "WCAG contrast ratio between two colours.", group: "Utilities", height: 430, build: buildContrast),
+      ToolDef(id: "aspect", name: "Aspect Ratio", symbol: "aspectratio", desc: "Simplify width × height to a ratio.", group: "Utilities", height: 430, build: buildAspect),
+      ToolDef(id: "checksum", name: "File Checksum", symbol: "number.circle", desc: "SHA-256 and MD5 of any file.", group: "Utilities", height: 520, build: buildChecksum)
     ]
   }
 

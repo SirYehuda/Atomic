@@ -16,8 +16,8 @@ KEYCHAIN="$HOME/Library/Keychains/vorssaint-signing.keychain-db"
 OUT=build/Atomic.app
 mkdir -p build
 # Universal binary: Intel (macOS 10.15+) and Apple Silicon (macOS 11+)
-swiftc -O -target x86_64-apple-macosx10.15 -o build/Atomic-x86_64 src/main.swift src/tools.swift
-swiftc -O -target arm64-apple-macosx11.0 -o build/Atomic-arm64 src/main.swift src/tools.swift
+swiftc -O -whole-module-optimization -target x86_64-apple-macosx10.15 -o build/Atomic-x86_64 src/main.swift src/tools.swift src/extras.swift
+swiftc -O -whole-module-optimization -target arm64-apple-macosx11.0 -o build/Atomic-arm64 src/main.swift src/tools.swift src/extras.swift
 lipo -create build/Atomic-x86_64 build/Atomic-arm64 -output build/Atomic
 rm -rf "$OUT"; mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp Info.plist "$OUT/Contents/"
