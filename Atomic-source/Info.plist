@@ -3,32 +3,32 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Spruce</string>
+	<string>Atomic</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Spruce macro</string>
+			<string>Atomic macro</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.github.siryehuda.spruce.macro</string>
+				<string>io.github.siryehuda.atomic.macro</string>
 			</array>
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
-	<string>Spruce</string>
+	<string>Atomic</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.siryehuda.spruce</string>
+	<string>io.github.siryehuda.atomic</string>
 	<key>CFBundleName</key>
-	<string>Spruce</string>
+	<string>Atomic</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -47,14 +47,14 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Spruce macro</string>
+			<string>Atomic macro</string>
 			<key>UTTypeIdentifier</key>
-			<string>io.github.siryehuda.spruce.macro</string>
+			<string>io.github.siryehuda.atomic.macro</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
-					<string>spruce</string>
+					<string>atomic</string>
 				</array>
 			</dict>
 		</dict>

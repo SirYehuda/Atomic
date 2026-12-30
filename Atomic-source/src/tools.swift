@@ -1,4 +1,4 @@
-// tools.swift - the Spruce tool registry: 40 extra utilities behind the Home page.
+// tools.swift - the Atomic tool registry: 40 extra utilities behind the Home page.
 import Cocoa
 import CryptoKit
 import CoreImage
@@ -395,8 +395,8 @@ final class ToolKit: NSObject {
     guard homeCache != nil else { return }
     let trusted = AXIsProcessTrusted()
     homePermDesc.stringValue = trusted
-      ? "Granted. Spruce can record, play macros, auto-click and snap windows."
-      : "Needed. Allow Spruce in System Settings › Privacy & Security › Accessibility."
+      ? "Granted. Atomic can record, play macros, auto-click and snap windows."
+      : "Needed. Allow Atomic in System Settings › Privacy & Security › Accessibility."
     homePermBtn?.isHidden = trusted
     if let c = ui["home.perm"] as? Card { c.isHidden = trusted }
   }
@@ -523,7 +523,7 @@ final class ToolKit: NSObject {
       NSApp.hideOtherApplications(nil)
       self.setStatus(st, "● Hidden")
     }
-    return page("Hide Other Apps", "Hide every app except Spruce.", status: st, [cardWrap(NSStackView(views: [b]))])
+    return page("Hide Other Apps", "Hide every app except Atomic.", status: st, [cardWrap(NSStackView(views: [b]))])
   }
 
   func buildRestartDock() -> NSStackView {
@@ -811,7 +811,7 @@ extension ToolKit {
     let obs = NotificationCenter.default.addObserver(forName: NSText.didChangeNotification, object: tv, queue: .main) { [unowned self] _ in self.saveScratch(st) }
     observers.append(obs)
     let scroll = ui["scratch.tv.scroll"] as! NSScrollView
-    return page("Scratchpad", "A notepad that saves every keystroke to ~/Library/Application Support/Spruce/scratchpad.txt.", status: st, [scroll, save])
+    return page("Scratchpad", "A notepad that saves every keystroke to ~/Library/Application Support/Atomic/scratchpad.txt.", status: st, [scroll, save])
   }
   func saveScratch(_ st: NSTextField) {
     guard let tv = ui["scratch.tv"] as? NSTextView else { return }

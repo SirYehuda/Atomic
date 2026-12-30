@@ -2,7 +2,7 @@
 
 <h1 align="center">Atomic</h1>
 
-<p align="center"><strong>Record, replay, automate—75 Mac tools in one panel.</strong><br>
+<p align="center">
 75 tools · one panel · zero subscriptions</p>
 
 > **WIP** — Atomic is a work in progress. Tools, shortcuts and layouts may change.

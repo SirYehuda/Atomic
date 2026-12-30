@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Something in Spruce isn't working
+about: Something in Atomic isn't working
 title: "[Bug] "
 labels: bug
 ---
@@ -19,8 +19,8 @@ What you thought would happen.
 **Environment**
 - macOS version:
 - Mac: Intel / Apple Silicon
-- Spruce version (About window):
+- Atomic version (About window):
 - Accessibility granted? yes / no
 
 **Anything else?**
-Screenshots, log lines from `~/Library/Logs/Spruce.log`, tool name.
+Screenshots, log lines from `~/Library/Logs/Atomic.log`, tool name.
